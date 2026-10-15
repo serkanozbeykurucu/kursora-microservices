@@ -6,7 +6,15 @@
   </Folder>
   <Folder Name="/ApiGateways/" />
   <Folder Name="/Services/" />
+  <Folder Name="/Services/Catalog/">
+    <Project Path="src/Services/Catalog/Kursora.Catalog.Api/Kursora.Catalog.Api.csproj" />
+    <Project Path="src/Services/Catalog/Kursora.Catalog.Application/Kursora.Catalog.Application.csproj" />
+    <Project Path="src/Services/Catalog/Kursora.Catalog.Domain/Kursora.Catalog.Domain.csproj" />
+    <Project Path="src/Services/Catalog/Kursora.Catalog.Infrastructure/Kursora.Catalog.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Kursora.ArchitectureTests/Kursora.ArchitectureTests.csproj" />
+    <Project Path="tests/Kursora.Catalog.Api.Tests/Kursora.Catalog.Api.Tests.csproj" />
+    <Project Path="tests/Kursora.Catalog.Application.Tests/Kursora.Catalog.Application.Tests.csproj" />
   </Folder>
 </Solution>
