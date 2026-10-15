@@ -29,14 +29,3 @@ docker compose -f deploy/docker-compose.yml up --build
 | http://localhost:8025 | Mailpit (emails) |
 
 Seed users (password `Passw0rd!`): `admin@kursora.dev`, `ayse.instructor@kursora.dev`, `student1@kursora.dev`.
-
-## Documentation
-| Doc | Content |
-|---|---|
-| [01 Architecture](docs/01-architecture.md) | System overview, stack, layers, communication, discovery, gateway, security, caching, observability, ports |
-| [02 Services](docs/02-services.md) | Entities, endpoints, rules for every service and the frontend |
-| [03 Contracts](docs/03-contracts.md) | Integration events, queues, internal API, response envelope, Consul KV |
-| [04 Decisions](docs/04-decisions.md) | Architecture decision records |
-| [05 Roadmap](docs/05-roadmap.md) | Phases, tasks, acceptance criteria, starter prompts |
-| [06 Cursor prompts](docs/06-cursor-prompts.md) | Copy-paste Cursor Agent prompts per phase + reusable prompts |
-| [Coding rules](docs/rules/00-index.md) | 19 rule files: architecture, naming, entities, repositories, services, DTOs, controllers, responses, clean code, security, query performance, logging, config, testing, review, refactor pass, data integrity, git, messaging |

@@ -22,6 +22,9 @@
     <ProjectReference Include="..\..\src\BuildingBlocks\Kursora.Core\Kursora.Core.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Kursora.EventBus.Messages\Kursora.EventBus.Messages.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Kursora.Api.Common\Kursora.Api.Common.csproj" />
+    <ProjectReference Include="..\..\src\Services\Catalog\Kursora.Catalog.Domain\Kursora.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Services\Catalog\Kursora.Catalog.Application\Kursora.Catalog.Application.csproj" />
+    <ProjectReference Include="..\..\src\Services\Catalog\Kursora.Catalog.Infrastructure\Kursora.Catalog.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

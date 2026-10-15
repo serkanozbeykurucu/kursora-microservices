@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Moq" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Services\Catalog\Kursora.Catalog.Application\Kursora.Catalog.Application.csproj" />
+    <ProjectReference Include="..\..\src\Services\Catalog\Kursora.Catalog.Domain\Kursora.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Services\Catalog\Kursora.Catalog.Infrastructure\Kursora.Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\Kursora.Core\Kursora.Core.csproj" />
+  </ItemGroup>
+
+</Project>
