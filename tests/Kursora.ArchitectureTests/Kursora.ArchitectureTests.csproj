@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NetArchTest.Rules" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\Kursora.Core\Kursora.Core.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\Kursora.EventBus.Messages\Kursora.EventBus.Messages.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\Kursora.Api.Common\Kursora.Api.Common.csproj" />
+  </ItemGroup>
+
+</Project>
