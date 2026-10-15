@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/Kursora.Api.Common/Kursora.Api.Common.csproj" />
+    <Project Path="src/BuildingBlocks/Kursora.Core/Kursora.Core.csproj" />
+    <Project Path="src/BuildingBlocks/Kursora.EventBus.Messages/Kursora.EventBus.Messages.csproj" />
+  </Folder>
+  <Folder Name="/ApiGateways/" />
+  <Folder Name="/Services/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/Kursora.ArchitectureTests/Kursora.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>

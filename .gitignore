@@ -1,0 +1,57 @@
+## .NET
+bin/
+obj/
+[Bb]uild/
+[Ll]og/
+[Ll]ogs/
+*.user
+*.userosscache
+*.suo
+*.userprefs
+*.sln.docstates
+*.rsuser
+project.lock.json
+project.fragment.lock.json
+artifacts/
+publish/
+out/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+*.DotSettings.user
+
+## IDE
+.vs/
+.vscode/
+.idea/
+*.swp
+*~
+
+## Secrets & env
+.env
+*.env.local
+secrets.json
+appsettings.*.local.json
+
+## OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+## Node / Next.js
+node_modules/
+.next/
+out/
+.npm
+.yarn/
+*.tsbuildinfo
+
+## Misc
+*.log
+*.tmp
+*.temp
+nuget.config.local
+.cursor
+docs
+CLAUDE.MD
