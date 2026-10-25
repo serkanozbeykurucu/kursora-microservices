@@ -2,10 +2,12 @@ using AutoMapper;
 using FluentValidation;
 using Kursora.Catalog.Application.Dtos.CourseDtos;
 using Kursora.Catalog.Application.Dtos.SectionDtos;
+using Kursora.Catalog.Application.Interfaces.Infrastructure;
 using Kursora.Catalog.Application.Interfaces.Repositories;
 using Kursora.Catalog.Application.Interfaces.Services;
 using Kursora.Catalog.Application.Validators;
 using Kursora.Catalog.Domain.Entities;
+using Kursora.Core.Constants;
 using Kursora.Core.Responses;
 using Kursora.Core.Utilities;
 
@@ -15,14 +17,22 @@ public class SectionService : ISectionService
 {
     private readonly IGenericRepository<Section> _sectionRepository;
     private readonly ICourseRepository _courseRepository;
+    private readonly ICacheService _cacheService;
     private readonly IValidator<CreateSectionRequest> _createValidator;
     private readonly IMapper _mapper;
     private readonly UserUtility _userUtility;
 
-    public SectionService(IGenericRepository<Section> sectionRepository, ICourseRepository courseRepository, IValidator<CreateSectionRequest> createValidator, IMapper mapper, UserUtility userUtility)
+    public SectionService(
+        IGenericRepository<Section> sectionRepository,
+        ICourseRepository courseRepository,
+        ICacheService cacheService,
+        IValidator<CreateSectionRequest> createValidator,
+        IMapper mapper,
+        UserUtility userUtility)
     {
         _sectionRepository = sectionRepository;
         _courseRepository = courseRepository;
+        _cacheService = cacheService;
         _createValidator = createValidator;
         _mapper = mapper;
         _userUtility = userUtility;
@@ -46,6 +56,7 @@ public class SectionService : ISectionService
         section.CourseId = courseId;
 
         await _sectionRepository.AddAsync(section, cancellationToken);
+        await InvalidateCourseCachesAsync(courseId, cancellationToken);
 
         return new Response<SectionDto>(ResponseCode.Created, _mapper.Map<SectionDto>(section), "Section created.");
     }
@@ -73,6 +84,7 @@ public class SectionService : ISectionService
 
         _mapper.Map(request, sectionToUpdate);
         await _sectionRepository.UpdateAsync(sectionToUpdate, cancellationToken);
+        await InvalidateCourseCachesAsync(courseId, cancellationToken);
 
         return new Response<SectionDto>(ResponseCode.Success, _mapper.Map<SectionDto>(sectionToUpdate), "Section updated.");
     }
@@ -93,8 +105,15 @@ public class SectionService : ISectionService
         }
 
         await _sectionRepository.DeleteAsync(sectionToDelete, cancellationToken);
+        await InvalidateCourseCachesAsync(courseId, cancellationToken);
 
         return new Response(ResponseCode.NoContent, "Section deleted.");
+    }
+
+    private async Task InvalidateCourseCachesAsync(Guid courseId, CancellationToken cancellationToken)
+    {
+        await _cacheService.RemoveByTagAsync(CacheKeyConstants.CourseTag(courseId), cancellationToken);
+        await _cacheService.RemoveByTagAsync(CacheKeyConstants.CoursesTag, cancellationToken);
     }
 
     private async Task<IServiceResponse?> EnsureCourseOwnedAsync(Guid courseId, CancellationToken cancellationToken)

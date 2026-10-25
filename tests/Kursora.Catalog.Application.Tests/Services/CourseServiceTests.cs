@@ -3,9 +3,11 @@ using FluentAssertions;
 using FluentValidation;
 using FluentValidation.Results;
 using Kursora.Catalog.Application.Dtos.CourseDtos;
+using Kursora.Catalog.Application.Interfaces.Infrastructure;
 using Kursora.Catalog.Application.Interfaces.Repositories;
 using Kursora.Catalog.Application.Mappings;
 using Kursora.Catalog.Application.Services;
+using Kursora.Catalog.Application.Settings;
 using Kursora.Catalog.Domain.Entities;
 using Kursora.Catalog.Domain.Enums;
 using Kursora.Core.Constants;
@@ -13,6 +15,7 @@ using Kursora.Core.Responses;
 using Kursora.Core.Utilities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 
 namespace Kursora.Catalog.Application.Tests.Services;
@@ -20,9 +23,11 @@ namespace Kursora.Catalog.Application.Tests.Services;
 public class CourseServiceTests
 {
     private readonly Mock<ICourseRepository> _courseRepository = new();
+    private readonly Mock<ICacheService> _cacheService = new();
     private readonly Mock<IValidator<CreateCourseRequest>> _createValidator = new();
     private readonly Mock<ILogger<CourseService>> _logger = new();
     private readonly Mock<UserUtility> _userUtility = new(Mock.Of<IHttpContextAccessor>());
+    private readonly Mock<IOptionsMonitor<CatalogCacheSettings>> _catalogCacheSettings = new();
     private readonly IMapper _mapper;
     private readonly CourseService _sut;
     private readonly Guid _instructorId = Guid.CreateVersion7();
@@ -40,13 +45,42 @@ public class CourseServiceTests
         _userUtility.Setup(utility => utility.GetFullName()).Returns("Ayse Instructor");
         _userUtility.Setup(utility => utility.IsAuthenticated).Returns(true);
         _userUtility.Setup(utility => utility.IsInRole(RoleConstants.Admin)).Returns(false);
+        _catalogCacheSettings.Setup(settings => settings.CurrentValue).Returns(new CatalogCacheSettings());
+        SetupPassthroughCache();
 
         _sut = new CourseService(
             _courseRepository.Object,
+            _cacheService.Object,
             _createValidator.Object,
             _mapper,
             _logger.Object,
-            _userUtility.Object);
+            _userUtility.Object,
+            _catalogCacheSettings.Object);
+    }
+
+    private void SetupPassthroughCache()
+    {
+        _cacheService
+            .Setup(cache => cache.GetOrCreateAsync(
+                It.IsAny<string>(),
+                It.IsAny<Func<CancellationToken, Task<CourseDetailDto?>>>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<List<string>>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((string _, Func<CancellationToken, Task<CourseDetailDto?>> factory, TimeSpan _, List<string> _, CancellationToken cancellationToken) => factory(cancellationToken));
+
+        _cacheService
+            .Setup(cache => cache.GetOrCreateAsync(
+                It.IsAny<string>(),
+                It.IsAny<Func<CancellationToken, Task<PaginatedResponse<CourseSummaryDto>>>>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<List<string>>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((string _, Func<CancellationToken, Task<PaginatedResponse<CourseSummaryDto>>> factory, TimeSpan _, List<string> _, CancellationToken cancellationToken) => factory(cancellationToken));
+
+        _cacheService
+            .Setup(cache => cache.RemoveByTagAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
     }
 
     [Fact]

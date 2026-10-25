@@ -1,6 +1,5 @@
 using Kursora.Api.Common.Extensions;
 using Kursora.Api.Common.Middleware;
-using Kursora.Catalog.Api.Authentication;
 using Kursora.Catalog.Api.Extensions;
 using Kursora.Catalog.Application.Extensions;
 using Kursora.Catalog.Infrastructure.Extensions;
@@ -13,13 +12,9 @@ builder.Services.AddKursoraOpenTelemetry(builder.Configuration);
 builder.Services.AddKursoraControllers();
 builder.Services.AddKursoraApiVersioning();
 builder.Services.AddKursoraSwagger();
+builder.Services.AddKursoraAuthentication(builder.Configuration);
 builder.Services.AddKursoraHealthChecks();
 builder.Services.AddKursoraUserUtility();
-
-if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
-{
-    builder.Services.AddDevelopmentAuthentication();
-}
 
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration, builder.Environment);
@@ -36,12 +31,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
-{
-    app.UseAuthentication();
-    app.UseAuthorization();
-}
-
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseSerilogRequestLogging();
 app.MapControllers();
 app.MapKursoraHealthChecks();

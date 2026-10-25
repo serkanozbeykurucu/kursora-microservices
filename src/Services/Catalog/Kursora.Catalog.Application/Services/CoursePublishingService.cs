@@ -4,6 +4,7 @@ using Kursora.Catalog.Application.Interfaces.Infrastructure;
 using Kursora.Catalog.Application.Interfaces.Repositories;
 using Kursora.Catalog.Application.Interfaces.Services;
 using Kursora.Catalog.Domain.Enums;
+using Kursora.Core.Constants;
 using Kursora.Core.Responses;
 using Kursora.Core.Utilities;
 using Kursora.EventBus.Messages.Events;
@@ -15,14 +16,22 @@ public class CoursePublishingService : ICoursePublishingService
 {
     private readonly ICourseRepository _courseRepository;
     private readonly IEventPublisher _eventPublisher;
+    private readonly ICacheService _cacheService;
     private readonly IMapper _mapper;
     private readonly ILogger<CoursePublishingService> _logger;
     private readonly UserUtility _userUtility;
 
-    public CoursePublishingService(ICourseRepository courseRepository, IEventPublisher eventPublisher, IMapper mapper, ILogger<CoursePublishingService> logger, UserUtility userUtility)
+    public CoursePublishingService(
+        ICourseRepository courseRepository,
+        IEventPublisher eventPublisher,
+        ICacheService cacheService,
+        IMapper mapper,
+        ILogger<CoursePublishingService> logger,
+        UserUtility userUtility)
     {
         _courseRepository = courseRepository;
         _eventPublisher = eventPublisher;
+        _cacheService = cacheService;
         _mapper = mapper;
         _logger = logger;
         _userUtility = userUtility;
@@ -67,6 +76,8 @@ public class CoursePublishingService : ICoursePublishingService
             cancellationToken);
 
         await _courseRepository.UpdateAsync(courseToPublish, cancellationToken);
+        await _cacheService.RemoveByTagAsync(CacheKeyConstants.CourseTag(courseToPublish.Id), cancellationToken);
+        await _cacheService.RemoveByTagAsync(CacheKeyConstants.CoursesTag, cancellationToken);
 
         _logger.LogInformation("Course published. CourseId: {CourseId}", courseToPublish.Id);
 

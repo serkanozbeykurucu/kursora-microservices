@@ -19,6 +19,7 @@ public class CoursePublishingServiceTests
 {
     private readonly Mock<ICourseRepository> _courseRepository = new();
     private readonly Mock<IEventPublisher> _eventPublisher = new();
+    private readonly Mock<ICacheService> _cacheService = new();
     private readonly Mock<ILogger<CoursePublishingService>> _logger = new();
     private readonly Mock<UserUtility> _userUtility = new(Mock.Of<IHttpContextAccessor>());
     private readonly IMapper _mapper;
@@ -35,10 +36,14 @@ public class CoursePublishingServiceTests
 
         _userUtility.Setup(utility => utility.GetUserId()).Returns(_instructorId);
         _userUtility.Setup(utility => utility.GetUserEmail()).Returns("ayse.instructor@kursora.dev");
+        _cacheService
+            .Setup(cache => cache.RemoveByTagAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
 
         _sut = new CoursePublishingService(
             _courseRepository.Object,
             _eventPublisher.Object,
+            _cacheService.Object,
             _mapper,
             _logger.Object,
             _userUtility.Object);

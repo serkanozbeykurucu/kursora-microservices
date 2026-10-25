@@ -2,15 +2,19 @@ using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using FluentValidation;
 using Kursora.Catalog.Application.Dtos.CategoryDtos;
+using Kursora.Catalog.Application.Interfaces.Infrastructure;
 using Kursora.Catalog.Application.Interfaces.Repositories;
 using Kursora.Catalog.Application.Interfaces.Services;
+using Kursora.Catalog.Application.Settings;
 using Kursora.Catalog.Application.Slugs;
 using Kursora.Catalog.Application.Validators;
 using Kursora.Catalog.Domain.Entities;
+using Kursora.Core.Constants;
 using Kursora.Core.Requests;
 using Kursora.Core.Responses;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Kursora.Catalog.Application.Services;
 
@@ -18,39 +22,55 @@ public class CategoryService : ICategoryService
 {
     private readonly IGenericRepository<Category> _categoryRepository;
     private readonly ICourseRepository _courseRepository;
+    private readonly ICacheService _cacheService;
     private readonly IValidator<CreateCategoryRequest> _createValidator;
     private readonly IMapper _mapper;
     private readonly ILogger<CategoryService> _logger;
+    private readonly IOptionsMonitor<CatalogCacheSettings> _catalogCacheSettings;
 
-    public CategoryService(IGenericRepository<Category> categoryRepository, ICourseRepository courseRepository, IValidator<CreateCategoryRequest> createValidator, IMapper mapper, ILogger<CategoryService> logger)
+    public CategoryService(
+        IGenericRepository<Category> categoryRepository,
+        ICourseRepository courseRepository,
+        ICacheService cacheService,
+        IValidator<CreateCategoryRequest> createValidator,
+        IMapper mapper,
+        ILogger<CategoryService> logger,
+        IOptionsMonitor<CatalogCacheSettings> catalogCacheSettings)
     {
         _categoryRepository = categoryRepository;
         _courseRepository = courseRepository;
+        _cacheService = cacheService;
         _createValidator = createValidator;
         _mapper = mapper;
         _logger = logger;
+        _catalogCacheSettings = catalogCacheSettings;
     }
 
     public async Task<IServiceResponse> GetListAsync(PaginationRequestDto request, CancellationToken cancellationToken = default)
     {
-        var categoriesQuery = _categoryRepository.GetQueryable()
-            .AsNoTracking()
-            .OrderBy(category => category.Name);
+        var categoriesTtl = TimeSpan.FromSeconds(_catalogCacheSettings.CurrentValue.CategoriesTtlSeconds);
+        var page = await _cacheService.GetOrCreateAsync(
+            CacheKeyConstants.CategoriesPage(request.PageNumber, request.PageSize),
+            async cacheCancellationToken =>
+            {
+                var categoriesQuery = _categoryRepository.GetQueryable().AsNoTracking().OrderBy(category => category.Name);
 
-        var totalCount = await categoriesQuery.CountAsync(cancellationToken);
-        var categories = await categoriesQuery
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .ProjectTo<CategoryDto>(_mapper.ConfigurationProvider)
-            .ToListAsync(cancellationToken);
+                var totalCount = await categoriesQuery.CountAsync(cacheCancellationToken);
+                var categories = await categoriesQuery
+                    .Skip((request.PageNumber - 1) * request.PageSize)
+                    .Take(request.PageSize)
+                    .ProjectTo<CategoryDto>(_mapper.ConfigurationProvider)
+                    .ToListAsync(cacheCancellationToken);
 
-        var page = new PaginatedResponse<CategoryDto>
-        {
-            Items = categories,
-            PageNumber = request.PageNumber,
-            PageSize = request.PageSize,
-            TotalCount = totalCount
-        };
+                return new PaginatedResponse<CategoryDto>
+                {
+                    Items = categories,
+                    PageNumber = request.PageNumber,
+                    PageSize = request.PageSize,
+                    TotalCount = totalCount
+                };
+            },
+            categoriesTtl, new List<string> { CacheKeyConstants.CategoriesTag }, cancellationToken);
 
         return new Response<PaginatedResponse<CategoryDto>>(ResponseCode.Success, page);
     }
@@ -80,6 +100,7 @@ public class CategoryService : ICategoryService
         category.Slug = categorySlug;
 
         await _categoryRepository.AddAsync(category, cancellationToken);
+        await _cacheService.RemoveByTagAsync(CacheKeyConstants.CategoriesTag, cancellationToken);
 
         _logger.LogInformation("Category created. CategoryId: {CategoryId}", category.Id);
 
@@ -117,6 +138,7 @@ public class CategoryService : ICategoryService
         categoryToUpdate.Slug = categorySlug;
 
         await _categoryRepository.UpdateAsync(categoryToUpdate, cancellationToken);
+        await _cacheService.RemoveByTagAsync(CacheKeyConstants.CategoriesTag, cancellationToken);
 
         _logger.LogInformation("Category updated. CategoryId: {CategoryId}", categoryToUpdate.Id);
 
@@ -139,6 +161,7 @@ public class CategoryService : ICategoryService
         }
 
         await _categoryRepository.DeleteAsync(categoryToDelete, cancellationToken);
+        await _cacheService.RemoveByTagAsync(CacheKeyConstants.CategoriesTag, cancellationToken);
 
         _logger.LogInformation("Category deleted. CategoryId: {CategoryId}", categoryToDelete.Id);
 

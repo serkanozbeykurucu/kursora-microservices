@@ -1,19 +1,20 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
-using Kursora.Catalog.Api.Tests.Support;
 using Kursora.Catalog.Application.Dtos.CategoryDtos;
 using Kursora.Catalog.Application.Dtos.CourseDtos;
 using Kursora.Catalog.Application.Dtos.LessonDtos;
 using Kursora.Catalog.Application.Dtos.SectionDtos;
 using Kursora.Catalog.Domain.Enums;
 using Kursora.Core.Responses;
+using Kursora.Identity.Infrastructure.Persistence.Seed;
 
 namespace Kursora.Catalog.Api.Tests;
 
 public class CoursesIntegrationTests : CatalogApiFixture
 {
-    public CoursesIntegrationTests(CatalogWebApplicationFactory factory) : base(factory)
+    public CoursesIntegrationTests(CatalogWebApplicationFactory factory)
+        : base(factory)
     {
     }
 
@@ -21,7 +22,7 @@ public class CoursesIntegrationTests : CatalogApiFixture
     public async Task CreateSearchPublish_ShouldSucceed_WhenCurriculumIsComplete()
     {
         // Arrange
-        DevelopmentAuthHeaders.AsAdmin(Client);
+        await Factory.AuthenticateCatalogAsAsync("admin@kursora.dev", IdentitySeedConstants.SeedPassword);
         var categoryResponse = await Client.PostAsJsonAsync("/api/v1/categories", new CreateCategoryRequest { Name = $"Integration Category {Guid.CreateVersion7():N}" });
         categoryResponse.StatusCode.Should().Be(HttpStatusCode.Created);
         var createdCategory = await categoryResponse.Content.ReadFromJsonAsync<Response<CategoryDto>>();
@@ -29,7 +30,7 @@ public class CoursesIntegrationTests : CatalogApiFixture
         createdCategory!.ResponseCode.Should().Be(ResponseCode.Created);
         createdCategory.Data.Should().NotBeNull();
 
-        DevelopmentAuthHeaders.AsInstructor(Client);
+        await Factory.AuthenticateCatalogAsAsync("ayse.instructor@kursora.dev", IdentitySeedConstants.SeedPassword);
         var createCourseResponse = await Client.PostAsJsonAsync("/api/v1/courses",
             new CreateCourseRequest
             {
@@ -66,6 +67,7 @@ public class CoursesIntegrationTests : CatalogApiFixture
 
         // Act
         var publishResponse = await Client.PostAsync($"/api/v1/courses/{courseId}/publish", content: null);
+        Factory.ClearCatalogAuthentication();
         var searchResponse = await Client.GetAsync($"/api/v1/courses?search={Uri.EscapeDataString(createdCourse.Data.Title)}&pageNumber=1&pageSize=20");
 
         // Assert
@@ -88,13 +90,13 @@ public class CoursesIntegrationTests : CatalogApiFixture
     public async Task GetById_ShouldReturnNotFound_WhenDraftIsRequestedAnonymously()
     {
         // Arrange
-        DevelopmentAuthHeaders.AsAdmin(Client);
+        await Factory.AuthenticateCatalogAsAsync("admin@kursora.dev", IdentitySeedConstants.SeedPassword);
         var categoryResponse = await Client.PostAsJsonAsync(
             "/api/v1/categories",
             new CreateCategoryRequest { Name = $"Draft Category {Guid.CreateVersion7():N}" });
         var createdCategory = await categoryResponse.Content.ReadFromJsonAsync<Response<CategoryDto>>();
 
-        DevelopmentAuthHeaders.AsInstructor(Client);
+        await Factory.AuthenticateCatalogAsAsync("ayse.instructor@kursora.dev", IdentitySeedConstants.SeedPassword);
         var createCourseResponse = await Client.PostAsJsonAsync(
             "/api/v1/courses",
             new CreateCourseRequest
@@ -108,7 +110,7 @@ public class CoursesIntegrationTests : CatalogApiFixture
             });
         var createdCourse = await createCourseResponse.Content.ReadFromJsonAsync<Response<CourseDetailDto>>();
 
-        DevelopmentAuthHeaders.Clear(Client);
+        Factory.ClearCatalogAuthentication();
 
         // Act
         var getByIdResponse = await Client.GetAsync($"/api/v1/courses/{createdCourse!.Data!.Id}");
@@ -118,5 +120,21 @@ public class CoursesIntegrationTests : CatalogApiFixture
         var body = await getByIdResponse.Content.ReadFromJsonAsync<Response>();
         body.Should().NotBeNull();
         body!.ResponseCode.Should().Be(ResponseCode.NotFound);
+    }
+
+    [Fact]
+    public async Task GetMine_ShouldSucceed_WhenCatalogAcceptsIdentityToken()
+    {
+        // Arrange
+        await Factory.AuthenticateCatalogAsAsync("ayse.instructor@kursora.dev", IdentitySeedConstants.SeedPassword);
+
+        // Act
+        var mineResponse = await Client.GetAsync("/api/v1/courses/mine?pageNumber=1&pageSize=10");
+
+        // Assert
+        mineResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await mineResponse.Content.ReadFromJsonAsync<Response<PaginatedResponse<CourseSummaryDto>>>();
+        body.Should().NotBeNull();
+        body!.ResponseCode.Should().Be(ResponseCode.Success);
     }
 }

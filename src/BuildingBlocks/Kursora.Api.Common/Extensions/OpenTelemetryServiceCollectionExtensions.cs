@@ -8,9 +8,7 @@ namespace Kursora.Api.Common.Extensions;
 
 public static class OpenTelemetryServiceCollectionExtensions
 {
-    public static IServiceCollection AddKursoraOpenTelemetry(
-        this IServiceCollection services,
-        IConfiguration configuration)
+    public static IServiceCollection AddKursoraOpenTelemetry(this IServiceCollection services, IConfiguration configuration)
     {
         var serviceName = configuration["Consul:Registration:ServiceName"] ?? "kursora";
         var otlpEndpoint = configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] ?? Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT");
@@ -19,10 +17,7 @@ public static class OpenTelemetryServiceCollectionExtensions
             .ConfigureResource(resource => resource.AddService(serviceName))
             .WithTracing(tracing =>
             {
-                tracing
-                    .AddAspNetCoreInstrumentation()
-                    .AddHttpClientInstrumentation()
-                    .AddSource(serviceName);
+                tracing.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddSource(serviceName);
 
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
                 {
@@ -31,10 +26,7 @@ public static class OpenTelemetryServiceCollectionExtensions
             })
             .WithMetrics(metrics =>
             {
-                metrics
-                    .AddAspNetCoreInstrumentation()
-                    .AddHttpClientInstrumentation()
-                    .AddRuntimeInstrumentation();
+                metrics.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddRuntimeInstrumentation().AddMeter("Kursora.Catalog");
 
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
                 {
