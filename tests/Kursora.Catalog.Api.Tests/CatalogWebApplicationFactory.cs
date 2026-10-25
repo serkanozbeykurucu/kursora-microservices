@@ -149,7 +149,11 @@ public class CatalogWebApplicationFactory : IAsyncLifetime
                     ["ConnectionStrings:Database"] = _postgresConnectionString,
                     ["Redis:ConnectionString"] = _redisConnectionString,
                     ["BearerToken:AccessTokenExpirationMinutes"] = "15",
-                    ["BearerToken:RefreshTokenExpirationDays"] = "7"
+                    ["BearerToken:RefreshTokenExpirationDays"] = "7",
+                    ["Consul:Address"] = "http://localhost:8500",
+                    ["Consul:Registration:ServiceName"] = "catalog-service",
+                    ["Consul:Registration:Address"] = "localhost",
+                    ["Consul:Registration:Port"] = "0"
                 });
             });
             builder.ConfigureServices(services =>
@@ -182,7 +186,11 @@ public class CatalogWebApplicationFactory : IAsyncLifetime
                     ["ConnectionStrings:Database"] = _postgresConnectionString,
                     ["Redis:ConnectionString"] = _redisConnectionString,
                     ["BearerToken:AccessTokenExpirationMinutes"] = "15",
-                    ["BearerToken:RefreshTokenExpirationDays"] = "7"
+                    ["BearerToken:RefreshTokenExpirationDays"] = "7",
+                    ["Consul:Address"] = "http://localhost:8500",
+                    ["Consul:Registration:ServiceName"] = "identity-service",
+                    ["Consul:Registration:Address"] = "localhost",
+                    ["Consul:Registration:Port"] = "0"
                 });
             });
             builder.ConfigureServices(services =>

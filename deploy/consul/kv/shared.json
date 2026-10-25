@@ -1,0 +1,6 @@
+{
+  "BearerToken": {
+    "AccessTokenExpirationMinutes": 15,
+    "RefreshTokenExpirationDays": 7
+  }
+}

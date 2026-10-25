@@ -1,5 +1,6 @@
 using Kursora.Api.Common.Extensions;
 using Kursora.Api.Common.Middleware;
+using Kursora.Core.Constants;
 using Kursora.Identity.Api.Extensions;
 using Kursora.Identity.Api.Filters;
 using Kursora.Identity.Application.Extensions;
@@ -11,12 +12,15 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddKursoraConfiguration();
 builder.AddKursoraSerilog();
 builder.Services.AddKursoraOpenTelemetry(builder.Configuration);
 builder.Services.AddKursoraControllers();
 builder.Services.AddKursoraApiVersioning();
 builder.Services.AddKursoraSwagger();
+builder.Services.AddKursoraCors(builder.Configuration);
 builder.Services.AddKursoraHealthChecks();
+builder.Services.AddKursoraConsulRegistration(builder.Configuration);
 builder.Services.AddKursoraUserUtility();
 
 builder.Services.AddInfrastructureServices(builder.Configuration, builder.Environment);
@@ -43,6 +47,7 @@ var app = builder.Build();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
+app.UseMiddleware<InstanceIdMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -50,6 +55,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseCors(PolicyConstants.CorsDefault);
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseSerilogRequestLogging();

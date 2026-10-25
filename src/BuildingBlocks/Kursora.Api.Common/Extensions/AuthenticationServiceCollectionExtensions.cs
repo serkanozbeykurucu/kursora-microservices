@@ -1,3 +1,4 @@
+using Kursora.Api.Common.Authentication;
 using Kursora.Core.Constants;
 using Kursora.Core.Settings;
 using Microsoft.AspNetCore.Authentication.BearerToken;
@@ -5,6 +6,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
 namespace Kursora.Api.Common.Extensions;
@@ -23,16 +25,13 @@ public static class AuthenticationServiceCollectionExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        var bearerTokenSettings = configuration.GetSection(BearerTokenSettings.SectionName).Get<BearerTokenSettings>() ?? new BearerTokenSettings();
+        services.AddSingleton<IConfigureNamedOptions<BearerTokenOptions>, ConfigureBearerTokenOptions>();
+        services.AddSingleton<IOptionsChangeTokenSource<BearerTokenOptions>>(serviceProvider =>
+            new ConfigurationChangeTokenSource<BearerTokenOptions>(
+                IdentityConstants.BearerScheme,
+                serviceProvider.GetRequiredService<IConfiguration>()));
+
         var redisSettings = configuration.GetSection(RedisSettings.SectionName).Get<RedisSettings>() ?? new RedisSettings();
-
-        void ConfigureBearerToken(BearerTokenOptions options)
-        {
-            options.BearerTokenExpiration = TimeSpan.FromMinutes(bearerTokenSettings.AccessTokenExpirationMinutes);
-            options.RefreshTokenExpiration = TimeSpan.FromDays(bearerTokenSettings.RefreshTokenExpirationDays);
-        }
-
-        services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, ConfigureBearerToken);
 
         var dataProtectionBuilder = services.AddDataProtection().SetApplicationName(DataProtectionConstants.ApplicationName);
 
@@ -45,8 +44,7 @@ public static class AuthenticationServiceCollectionExtensions
 
         if (registerBearerHandlers)
         {
-            services.AddAuthentication(IdentityConstants.BearerScheme).AddBearerToken(IdentityConstants.BearerScheme, ConfigureBearerToken);
-
+            services.AddAuthentication(IdentityConstants.BearerScheme).AddBearerToken(IdentityConstants.BearerScheme);
             services.AddAuthorization();
         }
 
