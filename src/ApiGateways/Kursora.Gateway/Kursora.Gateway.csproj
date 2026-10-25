@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>Kursora.Gateway</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Yarp.ReverseProxy" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\Kursora.Api.Common\Kursora.Api.Common.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Kursora.Core\Kursora.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -50,7 +50,11 @@ public class IdentityWebApplicationFactory : WebApplicationFactory<AuthControlle
         {
             configurationBuilder.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Redis:ConnectionString"] = string.Empty
+                ["Redis:ConnectionString"] = string.Empty,
+                ["Consul:Address"] = "http://localhost:8500",
+                ["Consul:Registration:ServiceName"] = "identity-service",
+                ["Consul:Registration:Address"] = "localhost",
+                ["Consul:Registration:Port"] = "0"
             });
         });
         builder.ConfigureServices(services =>

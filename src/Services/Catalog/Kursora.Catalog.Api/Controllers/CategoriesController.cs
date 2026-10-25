@@ -26,7 +26,9 @@ public class CategoriesController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(typeof(Response<PaginatedResponse<CategoryDto>>), StatusCodes.Status200OK)]
     public async Task<IServiceResponse> GetList([FromQuery] PaginationRequestDto request, CancellationToken cancellationToken)
-        => await _categoryService.GetListAsync(request, cancellationToken);
+    {
+        return await _categoryService.GetListAsync(request, cancellationToken);
+    }
 
     [HttpPost]
     [Authorize(Roles = RoleConstants.Admin)]

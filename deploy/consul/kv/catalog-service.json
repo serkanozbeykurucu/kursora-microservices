@@ -1,0 +1,10 @@
+{
+  "CatalogCache": {
+    "CourseDetailTtlSeconds": 600,
+    "CourseSearchTtlSeconds": 60,
+    "CategoriesTtlSeconds": 3600
+  },
+  "CatalogDemo": {
+    "SlowQueryMs": 0
+  }
+}
