@@ -12,7 +12,7 @@ public abstract class CatalogApiFixture
     protected CatalogApiFixture(CatalogWebApplicationFactory factory)
     {
         Factory = factory;
-        Client = factory.CreateClient();
+        Client = factory.CatalogClient;
     }
 
     protected CatalogWebApplicationFactory Factory { get; }

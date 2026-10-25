@@ -3,6 +3,7 @@ using FluentAssertions;
 using FluentValidation;
 using FluentValidation.Results;
 using Kursora.Catalog.Application.Dtos.SectionDtos;
+using Kursora.Catalog.Application.Interfaces.Infrastructure;
 using Kursora.Catalog.Application.Interfaces.Repositories;
 using Kursora.Catalog.Application.Mappings;
 using Kursora.Catalog.Application.Services;
@@ -18,6 +19,7 @@ public class SectionServiceTests
 {
     private readonly Mock<IGenericRepository<Section>> _sectionRepository = new();
     private readonly Mock<ICourseRepository> _courseRepository = new();
+    private readonly Mock<ICacheService> _cacheService = new();
     private readonly Mock<IValidator<CreateSectionRequest>> _createValidator = new();
     private readonly Mock<UserUtility> _userUtility = new(Mock.Of<IHttpContextAccessor>());
     private readonly IMapper _mapper;
@@ -34,10 +36,14 @@ public class SectionServiceTests
         }).CreateMapper();
 
         _userUtility.Setup(utility => utility.GetUserId()).Returns(_instructorId);
+        _cacheService
+            .Setup(cache => cache.RemoveByTagAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
 
         _sut = new SectionService(
             _sectionRepository.Object,
             _courseRepository.Object,
+            _cacheService.Object,
             _createValidator.Object,
             _mapper,
             _userUtility.Object);

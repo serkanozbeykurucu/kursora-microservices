@@ -1,6 +1,7 @@
 using AutoMapper;
 using FluentAssertions;
 using Kursora.Catalog.Application.Dtos.LessonDtos;
+using Kursora.Catalog.Application.Interfaces.Infrastructure;
 using Kursora.Catalog.Application.Interfaces.Repositories;
 using Kursora.Catalog.Application.Mappings;
 using Kursora.Catalog.Application.Services;
@@ -17,6 +18,7 @@ public class LessonServiceTests
     private readonly Mock<IGenericRepository<Lesson>> _lessonRepository = new();
     private readonly Mock<IGenericRepository<Section>> _sectionRepository = new();
     private readonly Mock<ICourseRepository> _courseRepository = new();
+    private readonly Mock<ICacheService> _cacheService = new();
     private readonly Mock<UserUtility> _userUtility = new(Mock.Of<IHttpContextAccessor>());
     private readonly IMapper _mapper;
     private readonly LessonService _sut;
@@ -33,11 +35,15 @@ public class LessonServiceTests
         }).CreateMapper();
 
         _userUtility.Setup(utility => utility.GetUserId()).Returns(_instructorId);
+        _cacheService
+            .Setup(cache => cache.RemoveByTagAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
 
         _sut = new LessonService(
             _lessonRepository.Object,
             _sectionRepository.Object,
             _courseRepository.Object,
+            _cacheService.Object,
             _mapper,
             _userUtility.Object);
     }

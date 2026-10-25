@@ -1,10 +1,12 @@
 using AutoMapper;
 using Kursora.Catalog.Application.Dtos.CourseDtos;
 using Kursora.Catalog.Application.Dtos.LessonDtos;
+using Kursora.Catalog.Application.Interfaces.Infrastructure;
 using Kursora.Catalog.Application.Interfaces.Repositories;
 using Kursora.Catalog.Application.Interfaces.Services;
 using Kursora.Catalog.Application.Validators;
 using Kursora.Catalog.Domain.Entities;
+using Kursora.Core.Constants;
 using Kursora.Core.Responses;
 using Kursora.Core.Utilities;
 
@@ -15,14 +17,22 @@ public class LessonService : ILessonService
     private readonly IGenericRepository<Lesson> _lessonRepository;
     private readonly IGenericRepository<Section> _sectionRepository;
     private readonly ICourseRepository _courseRepository;
+    private readonly ICacheService _cacheService;
     private readonly IMapper _mapper;
     private readonly UserUtility _userUtility;
 
-    public LessonService(IGenericRepository<Lesson> lessonRepository, IGenericRepository<Section> sectionRepository, ICourseRepository courseRepository, IMapper mapper, UserUtility userUtility)
+    public LessonService(
+        IGenericRepository<Lesson> lessonRepository,
+        IGenericRepository<Section> sectionRepository,
+        ICourseRepository courseRepository,
+        ICacheService cacheService,
+        IMapper mapper,
+        UserUtility userUtility)
     {
         _lessonRepository = lessonRepository;
         _sectionRepository = sectionRepository;
         _courseRepository = courseRepository;
+        _cacheService = cacheService;
         _mapper = mapper;
         _userUtility = userUtility;
     }
@@ -45,6 +55,7 @@ public class LessonService : ILessonService
         lesson.SectionId = sectionId;
 
         await _lessonRepository.AddAsync(lesson, cancellationToken);
+        await InvalidateCourseCachesAsync(courseId, cancellationToken);
 
         return new Response<LessonDto>(ResponseCode.Created, _mapper.Map<LessonDto>(lesson), "Lesson created.");
     }
@@ -72,6 +83,7 @@ public class LessonService : ILessonService
 
         _mapper.Map(request, lessonToUpdate);
         await _lessonRepository.UpdateAsync(lessonToUpdate, cancellationToken);
+        await InvalidateCourseCachesAsync(courseId, cancellationToken);
 
         return new Response<LessonDto>(ResponseCode.Success, _mapper.Map<LessonDto>(lessonToUpdate), "Lesson updated.");
     }
@@ -92,8 +104,15 @@ public class LessonService : ILessonService
         }
 
         await _lessonRepository.DeleteAsync(lessonToDelete, cancellationToken);
+        await InvalidateCourseCachesAsync(courseId, cancellationToken);
 
         return new Response(ResponseCode.NoContent, "Lesson deleted.");
+    }
+
+    private async Task InvalidateCourseCachesAsync(Guid courseId, CancellationToken cancellationToken)
+    {
+        await _cacheService.RemoveByTagAsync(CacheKeyConstants.CourseTag(courseId), cancellationToken);
+        await _cacheService.RemoveByTagAsync(CacheKeyConstants.CoursesTag, cancellationToken);
     }
 
     private async Task<IServiceResponse?> EnsureSectionOwnedAsync(Guid courseId, Guid sectionId, CancellationToken cancellationToken)

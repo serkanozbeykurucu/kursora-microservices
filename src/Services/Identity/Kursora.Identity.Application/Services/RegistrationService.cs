@@ -1,0 +1,76 @@
+using System.Security.Claims;
+using AutoMapper;
+using FluentValidation;
+using Kursora.Core.Constants;
+using Kursora.Core.Responses;
+using Kursora.Identity.Application.Dtos.AuthDtos;
+using Kursora.Identity.Application.Interfaces.Repositories;
+using Kursora.Identity.Application.Interfaces.Services;
+using Kursora.Identity.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
+
+namespace Kursora.Identity.Application.Services;
+
+public class RegistrationService : IRegistrationService
+{
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IValidator<RegisterRequest> _registerValidator;
+    private readonly IMapper _mapper;
+    private readonly ILogger<RegistrationService> _logger;
+
+    public RegistrationService(UserManager<ApplicationUser> userManager, IUnitOfWork unitOfWork, IValidator<RegisterRequest> registerValidator, IMapper mapper, ILogger<RegistrationService> logger)
+    {
+        _userManager = userManager;
+        _unitOfWork = unitOfWork;
+        _registerValidator = registerValidator;
+        _mapper = mapper;
+        _logger = logger;
+    }
+
+    public async Task<IServiceResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
+    {
+        var validation = await _registerValidator.ValidateAsync(request, cancellationToken);
+        if (!validation.IsValid)
+        {
+            return new Response(ResponseCode.BadRequest, string.Join("; ", validation.Errors.Select(error => error.ErrorMessage)));
+        }
+
+        return await _unitOfWork.ExecuteInTransactionAsync(async transactionToken =>
+        {
+            var newUser = _mapper.Map<ApplicationUser>(request);
+
+            var createUserResult = await _userManager.CreateAsync(newUser, request.Password);
+            if (!createUserResult.Succeeded)
+            {
+                return new Response(ResponseCode.BadRequest, JoinIdentityErrors(createUserResult));
+            }
+
+            var roleName = request.Role.ToString();
+            var addRoleResult = await _userManager.AddToRoleAsync(newUser, roleName);
+            if (!addRoleResult.Succeeded)
+            {
+                return new Response(ResponseCode.BadRequest, JoinIdentityErrors(addRoleResult));
+            }
+
+            var addClaimResult = await _userManager.AddClaimAsync(newUser, new Claim(KursoraClaimTypes.FullName, newUser.FullName));
+            if (!addClaimResult.Succeeded)
+            {
+                return new Response(ResponseCode.BadRequest, JoinIdentityErrors(addClaimResult));
+            }
+
+            var registeredUser = _mapper.Map<RegisteredUserDto>(newUser);
+            registeredUser.Role = roleName;
+
+            _logger.LogInformation("User registered. UserId: {UserId}", newUser.Id);
+
+            return new Response<RegisteredUserDto>(ResponseCode.Created, registeredUser, "Account created.");
+        }, cancellationToken);
+    }
+
+    private static string JoinIdentityErrors(IdentityResult identityResult)
+    {
+        return string.Join("; ", identityResult.Errors.Select(error => error.Description));
+    }
+}

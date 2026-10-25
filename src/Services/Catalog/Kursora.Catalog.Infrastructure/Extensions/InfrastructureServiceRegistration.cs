@@ -1,8 +1,11 @@
 using Kursora.Catalog.Application.Interfaces.Infrastructure;
 using Kursora.Catalog.Application.Interfaces.Repositories;
+using Kursora.Catalog.Application.Settings;
+using Kursora.Catalog.Infrastructure.Caching;
 using Kursora.Catalog.Infrastructure.Messaging;
 using Kursora.Catalog.Infrastructure.Persistence;
 using Kursora.Catalog.Infrastructure.Repositories;
+using Kursora.Core.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -15,6 +18,16 @@ public static class InfrastructureServiceRegistration
 {
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration, IHostEnvironment hostEnvironment)
     {
+        services.AddOptions<CatalogDemoSettings>()
+            .Bind(configuration.GetSection(CatalogDemoSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<CatalogCacheSettings>()
+            .Bind(configuration.GetSection(CatalogCacheSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddDbContext<CatalogDbContext>(options =>
         {
             options.UseNpgsql(configuration.GetConnectionString("Database"), npgsql =>
@@ -37,6 +50,19 @@ public static class InfrastructureServiceRegistration
                 options.EnableDetailedErrors();
             }
         });
+
+        var redisConnectionString = configuration.GetSection(RedisSettings.SectionName).Get<RedisSettings>()?.ConnectionString;
+        if (!string.IsNullOrWhiteSpace(redisConnectionString))
+        {
+            services.AddStackExchangeRedisCache(options =>
+            {
+                options.Configuration = redisConnectionString;
+            });
+        }
+
+        services.AddHybridCache();
+        services.AddSingleton<CatalogCacheMetrics>();
+        services.AddSingleton<ICacheService, HybridCacheService>();
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<ICourseRepository, CourseRepository>();

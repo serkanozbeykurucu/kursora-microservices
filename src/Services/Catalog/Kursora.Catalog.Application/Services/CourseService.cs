@@ -1,9 +1,13 @@
+using System.Security.Cryptography;
+using System.Text;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using FluentValidation;
 using Kursora.Catalog.Application.Dtos.CourseDtos;
+using Kursora.Catalog.Application.Interfaces.Infrastructure;
 using Kursora.Catalog.Application.Interfaces.Repositories;
 using Kursora.Catalog.Application.Interfaces.Services;
+using Kursora.Catalog.Application.Settings;
 using Kursora.Catalog.Application.Slugs;
 using Kursora.Catalog.Application.Validators;
 using Kursora.Catalog.Domain.Entities;
@@ -14,33 +18,52 @@ using Kursora.Core.Responses;
 using Kursora.Core.Utilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Kursora.Catalog.Application.Services;
 
 public class CourseService : ICourseService
 {
     private readonly ICourseRepository _courseRepository;
+    private readonly ICacheService _cacheService;
     private readonly IValidator<CreateCourseRequest> _createValidator;
     private readonly IMapper _mapper;
     private readonly ILogger<CourseService> _logger;
     private readonly UserUtility _userUtility;
+    private readonly IOptionsMonitor<CatalogCacheSettings> _catalogCacheSettings;
 
-    public CourseService(ICourseRepository courseRepository, IValidator<CreateCourseRequest> createValidator, IMapper mapper, ILogger<CourseService> logger, UserUtility userUtility)
+    public CourseService(
+        ICourseRepository courseRepository,
+        ICacheService cacheService,
+        IValidator<CreateCourseRequest> createValidator,
+        IMapper mapper,
+        ILogger<CourseService> logger,
+        UserUtility userUtility,
+        IOptionsMonitor<CatalogCacheSettings> catalogCacheSettings)
     {
         _courseRepository = courseRepository;
+        _cacheService = cacheService;
         _createValidator = createValidator;
         _mapper = mapper;
         _logger = logger;
         _userUtility = userUtility;
+        _catalogCacheSettings = catalogCacheSettings;
     }
 
     public async Task<IServiceResponse> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var courseDetail = await _courseRepository.GetQueryable()
-            .AsNoTracking()
-            .Where(course => course.Id == id)
-            .ProjectTo<CourseDetailDto>(_mapper.ConfigurationProvider)
-            .FirstOrDefaultAsync(cancellationToken);
+        var courseDetailTtl = TimeSpan.FromSeconds(_catalogCacheSettings.CurrentValue.CourseDetailTtlSeconds);
+        var courseDetail = await _cacheService.GetOrCreateAsync(
+            CacheKeyConstants.Course(id),
+            async cacheCancellationToken =>
+            {
+                return await _courseRepository.GetQueryable()
+                    .AsNoTracking()
+                    .Where(course => course.Id == id)
+                    .ProjectTo<CourseDetailDto>(_mapper.ConfigurationProvider)
+                    .FirstOrDefaultAsync(cacheCancellationToken);
+            },
+            courseDetailTtl, new List<string> { CacheKeyConstants.CourseTag(id) }, cancellationToken);
 
         if (courseDetail is null)
         {
@@ -66,27 +89,34 @@ public class CourseService : ICourseService
             return new Response(ResponseCode.BadRequest, "Min price cannot be greater than max price.");
         }
 
-        var publishedCoursesQuery = _courseRepository.GetQueryable().AsNoTracking().Where(course => course.Status == CourseStatus.Published);
+        var searchTtl = TimeSpan.FromSeconds(_catalogCacheSettings.CurrentValue.CourseSearchTtlSeconds);
+        var searchPage = await _cacheService.GetOrCreateAsync(
+            BuildSearchCacheKey(request),
+            async cacheCancellationToken =>
+            {
+                var publishedCoursesQuery = _courseRepository.GetQueryable().AsNoTracking().Where(course => course.Status == CourseStatus.Published);
 
-        publishedCoursesQuery = ApplySearchFilters(publishedCoursesQuery, request);
-        publishedCoursesQuery = ApplySearchSort(publishedCoursesQuery, request.Sort);
+                publishedCoursesQuery = ApplySearchFilters(publishedCoursesQuery, request);
+                publishedCoursesQuery = ApplySearchSort(publishedCoursesQuery, request.Sort);
 
-        var totalCount = await publishedCoursesQuery.CountAsync(cancellationToken);
-        var courses = await publishedCoursesQuery
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .ProjectTo<CourseSummaryDto>(_mapper.ConfigurationProvider)
-            .ToListAsync(cancellationToken);
+                var totalCount = await publishedCoursesQuery.CountAsync(cacheCancellationToken);
+                var courses = await publishedCoursesQuery
+                    .Skip((request.PageNumber - 1) * request.PageSize)
+                    .Take(request.PageSize)
+                    .ProjectTo<CourseSummaryDto>(_mapper.ConfigurationProvider)
+                    .ToListAsync(cacheCancellationToken);
 
-        var page = new PaginatedResponse<CourseSummaryDto>
-        {
-            Items = courses,
-            PageNumber = request.PageNumber,
-            PageSize = request.PageSize,
-            TotalCount = totalCount
-        };
+                return new PaginatedResponse<CourseSummaryDto>
+                {
+                    Items = courses,
+                    PageNumber = request.PageNumber,
+                    PageSize = request.PageSize,
+                    TotalCount = totalCount
+                };
+            },
+            searchTtl, new List<string> { CacheKeyConstants.CoursesTag }, cancellationToken);
 
-        return new Response<PaginatedResponse<CourseSummaryDto>>(ResponseCode.Success, page);
+        return new Response<PaginatedResponse<CourseSummaryDto>>(ResponseCode.Success, searchPage);
     }
 
     public async Task<IServiceResponse> GetMineAsync(PaginationRequestDto request, CancellationToken cancellationToken = default)
@@ -146,6 +176,7 @@ public class CourseService : ICourseService
         course.Status = CourseStatus.Draft;
 
         await _courseRepository.AddAsync(course, cancellationToken);
+        await InvalidateCourseCachesAsync(course.Id, cancellationToken);
 
         _logger.LogInformation("Course created. CourseId: {CourseId}", course.Id);
 
@@ -199,6 +230,7 @@ public class CourseService : ICourseService
 
         _mapper.Map(request, courseToUpdate);
         await _courseRepository.UpdateAsync(courseToUpdate, cancellationToken);
+        await InvalidateCourseCachesAsync(courseToUpdate.Id, cancellationToken);
 
         _logger.LogInformation("Course updated. CourseId: {CourseId}", courseToUpdate.Id);
 
@@ -225,6 +257,7 @@ public class CourseService : ICourseService
 
         courseToArchive.Status = CourseStatus.Archived;
         await _courseRepository.UpdateAsync(courseToArchive, cancellationToken);
+        await InvalidateCourseCachesAsync(courseToArchive.Id, cancellationToken);
 
         _logger.LogInformation("Course archived. CourseId: {CourseId}", courseToArchive.Id);
 
@@ -250,10 +283,35 @@ public class CourseService : ICourseService
         }
 
         await _courseRepository.HardDeleteAsync(courseToDelete, cancellationToken);
+        await InvalidateCourseCachesAsync(courseToDelete.Id, cancellationToken);
 
         _logger.LogInformation("Draft course deleted. CourseId: {CourseId}", courseToDelete.Id);
 
         return new Response(ResponseCode.NoContent, "Course deleted.");
+    }
+
+    private async Task InvalidateCourseCachesAsync(Guid courseId, CancellationToken cancellationToken)
+    {
+        await _cacheService.RemoveByTagAsync(CacheKeyConstants.CourseTag(courseId), cancellationToken);
+        await _cacheService.RemoveByTagAsync(CacheKeyConstants.CoursesTag, cancellationToken);
+    }
+
+    private static string BuildSearchCacheKey(CourseSearchRequest request)
+    {
+        var rawKey = string.Join(
+            '|',
+            request.Search,
+            request.CategoryId,
+            request.Level,
+            request.MinPrice,
+            request.MaxPrice,
+            request.MinRating,
+            request.Sort,
+            request.PageNumber,
+            request.PageSize);
+
+        var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(rawKey));
+        return CacheKeyConstants.Courses(Convert.ToHexString(hashBytes));
     }
 
     private bool IsCourseOwnerOrAdmin(Guid instructorId)
@@ -318,4 +376,3 @@ public class CourseService : ICourseService
         };
     }
 }
-

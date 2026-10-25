@@ -1,14 +1,15 @@
 using FluentAssertions;
-using Kursora.Catalog.Api.Tests.Support;
 using Kursora.Catalog.Domain.Entities;
 using Kursora.Catalog.Infrastructure.Persistence;
+using Kursora.Identity.Infrastructure.Persistence.Seed;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kursora.Catalog.Api.Tests;
 
 public class DbContextAuditIntegrationTests : CatalogApiFixture
 {
-    public DbContextAuditIntegrationTests(CatalogWebApplicationFactory factory) : base(factory)
+    public DbContextAuditIntegrationTests(CatalogWebApplicationFactory factory)
+        : base(factory)
     {
     }
 
@@ -16,8 +17,8 @@ public class DbContextAuditIntegrationTests : CatalogApiFixture
     public async Task SaveChangesAsync_ShouldAssignGuidV7AndAuditFields_WhenEntityIsAdded()
     {
         // Arrange
-        DevelopmentAuthHeaders.AsAdmin(Client);
-        using var scope = Factory.Services.CreateScope();
+        await Factory.AuthenticateCatalogAsAsync("admin@kursora.dev", IdentitySeedConstants.SeedPassword);
+        using var scope = Factory.CatalogServices.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
         var category = new Category
         {

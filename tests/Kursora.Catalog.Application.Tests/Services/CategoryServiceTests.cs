@@ -3,12 +3,15 @@ using FluentAssertions;
 using FluentValidation;
 using FluentValidation.Results;
 using Kursora.Catalog.Application.Dtos.CategoryDtos;
+using Kursora.Catalog.Application.Interfaces.Infrastructure;
 using Kursora.Catalog.Application.Interfaces.Repositories;
 using Kursora.Catalog.Application.Mappings;
 using Kursora.Catalog.Application.Services;
+using Kursora.Catalog.Application.Settings;
 using Kursora.Catalog.Domain.Entities;
 using Kursora.Core.Responses;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 
 namespace Kursora.Catalog.Application.Tests.Services;
@@ -17,16 +20,37 @@ public class CategoryServiceTests
 {
     private readonly Mock<IGenericRepository<Category>> _categoryRepository = new();
     private readonly Mock<ICourseRepository> _courseRepository = new();
+    private readonly Mock<ICacheService> _cacheService = new();
     private readonly Mock<IValidator<CreateCategoryRequest>> _createValidator = new();
     private readonly Mock<ILogger<CategoryService>> _logger = new();
+    private readonly Mock<IOptionsMonitor<CatalogCacheSettings>> _catalogCacheSettings = new();
     private readonly IMapper _mapper;
     private readonly CategoryService _sut;
 
     public CategoryServiceTests()
     {
         _mapper = new MapperConfiguration(configuration => configuration.AddProfile<CategoryProfile>()).CreateMapper();
+        _catalogCacheSettings.Setup(settings => settings.CurrentValue).Returns(new CatalogCacheSettings());
+        _cacheService
+            .Setup(cache => cache.GetOrCreateAsync(
+                It.IsAny<string>(),
+                It.IsAny<Func<CancellationToken, Task<PaginatedResponse<CategoryDto>>>>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<List<string>>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((string _, Func<CancellationToken, Task<PaginatedResponse<CategoryDto>>> factory, TimeSpan _, List<string> _, CancellationToken cancellationToken) => factory(cancellationToken));
+        _cacheService
+            .Setup(cache => cache.RemoveByTagAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
 
-        _sut = new CategoryService(_categoryRepository.Object, _courseRepository.Object, _createValidator.Object, _mapper, _logger.Object);
+        _sut = new CategoryService(
+            _categoryRepository.Object,
+            _courseRepository.Object,
+            _cacheService.Object,
+            _createValidator.Object,
+            _mapper,
+            _logger.Object,
+            _catalogCacheSettings.Object);
     }
 
     [Fact]
