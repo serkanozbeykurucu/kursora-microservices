@@ -34,6 +34,9 @@
     <ProjectReference Include="..\..\src\Services\Identity\Kursora.Identity.Domain\Kursora.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\src\Services\Identity\Kursora.Identity.Application\Kursora.Identity.Application.csproj" />
     <ProjectReference Include="..\..\src\Services\Identity\Kursora.Identity.Infrastructure\Kursora.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Ordering\Kursora.Ordering.Domain\Kursora.Ordering.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Services\Ordering\Kursora.Ordering.Application\Kursora.Ordering.Application.csproj" />
+    <ProjectReference Include="..\..\src\Services\Ordering\Kursora.Ordering.Infrastructure\Kursora.Ordering.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

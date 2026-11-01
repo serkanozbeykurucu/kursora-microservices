@@ -3,6 +3,7 @@ using Kursora.Core.Constants;
 using Kursora.Core.Utilities;
 using Kursora.Identity.Domain.Abstract;
 using Kursora.Identity.Domain.Entities;
+using MassTransit;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,10 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.AddInboxStateEntity();
+        modelBuilder.AddOutboxMessageEntity();
+        modelBuilder.AddOutboxStateEntity();
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {

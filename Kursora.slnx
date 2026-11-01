@@ -20,11 +20,18 @@
     <Project Path="src/Services/Identity/Kursora.Identity.Domain/Kursora.Identity.Domain.csproj" />
     <Project Path="src/Services/Identity/Kursora.Identity.Infrastructure/Kursora.Identity.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/Services/Ordering/">
+    <Project Path="src/Services/Ordering/Kursora.Ordering.Api/Kursora.Ordering.Api.csproj" />
+    <Project Path="src/Services/Ordering/Kursora.Ordering.Application/Kursora.Ordering.Application.csproj" />
+    <Project Path="src/Services/Ordering/Kursora.Ordering.Domain/Kursora.Ordering.Domain.csproj" />
+    <Project Path="src/Services/Ordering/Kursora.Ordering.Infrastructure/Kursora.Ordering.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Kursora.ArchitectureTests/Kursora.ArchitectureTests.csproj" />
     <Project Path="tests/Kursora.Catalog.Api.Tests/Kursora.Catalog.Api.Tests.csproj" />
     <Project Path="tests/Kursora.Catalog.Application.Tests/Kursora.Catalog.Application.Tests.csproj" />
     <Project Path="tests/Kursora.Identity.Api.Tests/Kursora.Identity.Api.Tests.csproj" />
     <Project Path="tests/Kursora.Identity.Application.Tests/Kursora.Identity.Application.Tests.csproj" />
+    <Project Path="tests/Kursora.Ordering.Application.Tests/Kursora.Ordering.Application.Tests.csproj" />
   </Folder>
 </Solution>

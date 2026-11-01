@@ -1,3 +1,4 @@
+using Kursora.Api.Common.Extensions;
 using Kursora.Catalog.Application.Interfaces.Infrastructure;
 using Kursora.Catalog.Application.Interfaces.Repositories;
 using Kursora.Catalog.Application.Settings;
@@ -66,7 +67,8 @@ public static class InfrastructureServiceRegistration
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<ICourseRepository, CourseRepository>();
-        services.AddScoped<IEventPublisher, NoOpEventPublisher>();
+        services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
+        services.AddKursoraMassTransit<CatalogDbContext>(configuration, "catalog");
 
         return services;
     }

@@ -1,4 +1,7 @@
+using Kursora.Api.Common.Extensions;
+using Kursora.Identity.Application.Interfaces.Infrastructure;
 using Kursora.Identity.Application.Interfaces.Repositories;
+using Kursora.Identity.Infrastructure.Messaging;
 using Kursora.Identity.Infrastructure.Persistence;
 using Kursora.Identity.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -39,6 +42,8 @@ public static class InfrastructureServiceRegistration
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IUserReadRepository, UserReadRepository>();
+        services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
+        services.AddKursoraMassTransit<IdentityDbContext>(configuration, "identity");
 
         return services;
     }

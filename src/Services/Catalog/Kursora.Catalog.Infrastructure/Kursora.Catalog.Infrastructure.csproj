@@ -5,6 +5,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="MassTransit" />
+    <PackageReference Include="MassTransit.EntityFrameworkCore" />
+    <PackageReference Include="MassTransit.RabbitMQ" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
@@ -20,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Kursora.Catalog.Application\Kursora.Catalog.Application.csproj" />
     <ProjectReference Include="..\Kursora.Catalog.Domain\Kursora.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Kursora.Api.Common\Kursora.Api.Common.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Kursora.Core\Kursora.Core.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Kursora.EventBus.Messages\Kursora.EventBus.Messages.csproj" />
   </ItemGroup>

@@ -3,6 +3,7 @@ using Kursora.Catalog.Domain.Abstract;
 using Kursora.Catalog.Domain.Entities;
 using Kursora.Core.Constants;
 using Kursora.Core.Utilities;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kursora.Catalog.Infrastructure.Persistence;
@@ -24,6 +25,10 @@ public class CatalogDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.AddInboxStateEntity();
+        modelBuilder.AddOutboxMessageEntity();
+        modelBuilder.AddOutboxStateEntity();
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
