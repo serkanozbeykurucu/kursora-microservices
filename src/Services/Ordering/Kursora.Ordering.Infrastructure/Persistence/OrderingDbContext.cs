@@ -22,6 +22,7 @@ public class OrderingDbContext : DbContext
     public DbSet<Order> Orders { get; set; }
     public DbSet<OrderItem> OrderItems { get; set; }
     public DbSet<Enrollment> Enrollments { get; set; }
+    public DbSet<IdempotencyRecord> IdempotencyRecords { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -106,6 +107,16 @@ public class OrderingDbContext : DbContext
                 .IsUnique()
                 .HasFilter("\"IsDeleted\" = false");
             entity.HasIndex(enrollment => enrollment.OrderId);
+        });
+
+        modelBuilder.Entity<IdempotencyRecord>(entity =>
+        {
+            entity.HasKey(record => record.Id);
+            entity.Property(record => record.Key).HasMaxLength(128).IsRequired();
+            entity.Property(record => record.ResponseBody).HasMaxLength(8000).IsRequired();
+            entity.HasIndex(record => new { record.UserId, record.Key })
+                .IsUnique()
+                .HasFilter("\"IsDeleted\" = false");
         });
     }
 

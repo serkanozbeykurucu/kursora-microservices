@@ -4,6 +4,7 @@ using Kursora.Catalog.Application.Interfaces.Repositories;
 using Kursora.Catalog.Application.Settings;
 using Kursora.Catalog.Infrastructure.Caching;
 using Kursora.Catalog.Infrastructure.Messaging;
+using Kursora.Catalog.Infrastructure.Messaging.Consumers;
 using Kursora.Catalog.Infrastructure.Persistence;
 using Kursora.Catalog.Infrastructure.Repositories;
 using Kursora.Core.Settings;
@@ -68,7 +69,10 @@ public static class InfrastructureServiceRegistration
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<ICourseRepository, CourseRepository>();
         services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
-        services.AddKursoraMassTransit<CatalogDbContext>(configuration, "catalog");
+        services.AddKursoraMassTransit<CatalogDbContext>(configuration, "catalog", bus =>
+        {
+            bus.AddConsumer<OrderCompletedConsumer>();
+        });
 
         return services;
     }

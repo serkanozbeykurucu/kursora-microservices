@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Kursora.Notification.Infrastructure</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MailKit" />
+    <PackageReference Include="MassTransit" />
+    <PackageReference Include="MassTransit.EntityFrameworkCore" />
+    <PackageReference Include="MassTransit.RabbitMQ" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kursora.Notification.Application\Kursora.Notification.Application.csproj" />
+    <ProjectReference Include="..\Kursora.Notification.Domain\Kursora.Notification.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Kursora.Api.Common\Kursora.Api.Common.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Kursora.Core\Kursora.Core.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Kursora.EventBus.Messages\Kursora.EventBus.Messages.csproj" />
+  </ItemGroup>
+
+</Project>
