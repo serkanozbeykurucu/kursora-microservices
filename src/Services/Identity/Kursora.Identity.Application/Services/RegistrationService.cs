@@ -3,7 +3,9 @@ using AutoMapper;
 using FluentValidation;
 using Kursora.Core.Constants;
 using Kursora.Core.Responses;
+using Kursora.EventBus.Messages.Events;
 using Kursora.Identity.Application.Dtos.AuthDtos;
+using Kursora.Identity.Application.Interfaces.Infrastructure;
 using Kursora.Identity.Application.Interfaces.Repositories;
 using Kursora.Identity.Application.Interfaces.Services;
 using Kursora.Identity.Domain.Entities;
@@ -16,14 +18,22 @@ public class RegistrationService : IRegistrationService
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IEventPublisher _eventPublisher;
     private readonly IValidator<RegisterRequest> _registerValidator;
     private readonly IMapper _mapper;
     private readonly ILogger<RegistrationService> _logger;
 
-    public RegistrationService(UserManager<ApplicationUser> userManager, IUnitOfWork unitOfWork, IValidator<RegisterRequest> registerValidator, IMapper mapper, ILogger<RegistrationService> logger)
+    public RegistrationService(
+        UserManager<ApplicationUser> userManager,
+        IUnitOfWork unitOfWork,
+        IEventPublisher eventPublisher,
+        IValidator<RegisterRequest> registerValidator,
+        IMapper mapper,
+        ILogger<RegistrationService> logger)
     {
         _userManager = userManager;
         _unitOfWork = unitOfWork;
+        _eventPublisher = eventPublisher;
         _registerValidator = registerValidator;
         _mapper = mapper;
         _logger = logger;
@@ -59,6 +69,9 @@ public class RegistrationService : IRegistrationService
             {
                 return new Response(ResponseCode.BadRequest, JoinIdentityErrors(addClaimResult));
             }
+
+            await _eventPublisher.PublishAsync(new UserRegistered(newUser.Id, newUser.Email!, newUser.FullName, roleName), transactionToken);
+            await _unitOfWork.SaveChangesAsync(transactionToken);
 
             var registeredUser = _mapper.Map<RegisteredUserDto>(newUser);
             registeredUser.Role = roleName;

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Kursora.Ordering.Infrastructure</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MassTransit" />
+    <PackageReference Include="MassTransit.EntityFrameworkCore" />
+    <PackageReference Include="MassTransit.RabbitMQ" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kursora.Ordering.Application\Kursora.Ordering.Application.csproj" />
+    <ProjectReference Include="..\Kursora.Ordering.Domain\Kursora.Ordering.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Kursora.Api.Common\Kursora.Api.Common.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Kursora.Core\Kursora.Core.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Kursora.EventBus.Messages\Kursora.EventBus.Messages.csproj" />
+  </ItemGroup>
+
+</Project>

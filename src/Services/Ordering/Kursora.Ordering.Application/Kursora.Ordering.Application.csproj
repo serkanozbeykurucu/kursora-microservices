@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Kursora.Ordering.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AutoMapper" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kursora.Ordering.Domain\Kursora.Ordering.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Kursora.Core\Kursora.Core.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Kursora.EventBus.Messages\Kursora.EventBus.Messages.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="MassTransit" />
+    <PackageReference Include="MassTransit.TestFramework" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Moq" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Services\Ordering\Kursora.Ordering.Application\Kursora.Ordering.Application.csproj" />
+    <ProjectReference Include="..\..\src\Services\Ordering\Kursora.Ordering.Domain\Kursora.Ordering.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Services\Ordering\Kursora.Ordering.Infrastructure\Kursora.Ordering.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\Kursora.Core\Kursora.Core.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\Kursora.EventBus.Messages\Kursora.EventBus.Messages.csproj" />
+  </ItemGroup>
+
+</Project>

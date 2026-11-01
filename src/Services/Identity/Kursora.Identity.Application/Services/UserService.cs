@@ -4,7 +4,9 @@ using FluentValidation;
 using Kursora.Core.Constants;
 using Kursora.Core.Responses;
 using Kursora.Core.Utilities;
+using Kursora.EventBus.Messages.Events;
 using Kursora.Identity.Application.Dtos.UserDtos;
+using Kursora.Identity.Application.Interfaces.Infrastructure;
 using Kursora.Identity.Application.Interfaces.Repositories;
 using Kursora.Identity.Application.Interfaces.Services;
 using Kursora.Identity.Application.Validators;
@@ -19,6 +21,7 @@ public class UserService : IUserService
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IUserReadRepository _userReadRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IEventPublisher _eventPublisher;
     private readonly IMapper _mapper;
     private readonly UserUtility _userUtility;
     private readonly ILogger<UserService> _logger;
@@ -27,6 +30,7 @@ public class UserService : IUserService
         UserManager<ApplicationUser> userManager,
         IUserReadRepository userReadRepository,
         IUnitOfWork unitOfWork,
+        IEventPublisher eventPublisher,
         IMapper mapper,
         UserUtility userUtility,
         ILogger<UserService> logger)
@@ -34,6 +38,7 @@ public class UserService : IUserService
         _userManager = userManager;
         _userReadRepository = userReadRepository;
         _unitOfWork = unitOfWork;
+        _eventPublisher = eventPublisher;
         _mapper = mapper;
         _userUtility = userUtility;
         _logger = logger;
@@ -194,6 +199,9 @@ public class UserService : IUserService
             {
                 return new Response(ResponseCode.BadRequest, JoinIdentityErrors(stampResult));
             }
+
+            await _eventPublisher.PublishAsync(new UserDeleted(id), transactionToken);
+            await _unitOfWork.SaveChangesAsync(transactionToken);
 
             _logger.LogInformation("User soft-deleted. ActorId: {ActorId} TargetId: {TargetId}", _userUtility.GetUserId(), id);
 

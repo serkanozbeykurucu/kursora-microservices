@@ -54,7 +54,11 @@ public class IdentityWebApplicationFactory : WebApplicationFactory<AuthControlle
                 ["Consul:Address"] = "http://localhost:8500",
                 ["Consul:Registration:ServiceName"] = "identity-service",
                 ["Consul:Registration:Address"] = "localhost",
-                ["Consul:Registration:Port"] = "0"
+                ["Consul:Registration:Port"] = "0",
+                ["RabbitMq:Host"] = "in-memory",
+                ["RabbitMq:VirtualHost"] = "/",
+                ["RabbitMq:Username"] = "guest",
+                ["RabbitMq:Password"] = "guest"
             });
         });
         builder.ConfigureServices(services =>
