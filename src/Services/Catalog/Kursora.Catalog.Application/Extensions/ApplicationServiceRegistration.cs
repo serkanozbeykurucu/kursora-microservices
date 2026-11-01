@@ -15,6 +15,7 @@ public static class ApplicationServiceRegistration
         services.AddScoped<ICourseLookupService, CourseLookupService>();
         services.AddScoped<ISectionService, SectionService>();
         services.AddScoped<ILessonService, LessonService>();
+        services.AddScoped<ICourseStatisticsService, CourseStatisticsService>();
 
         services.AddAutoMapper(typeof(ApplicationServiceRegistration).Assembly);
         services.AddValidatorsFromAssembly(typeof(ApplicationServiceRegistration).Assembly);

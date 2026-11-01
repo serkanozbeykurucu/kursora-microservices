@@ -36,4 +36,22 @@ public class CourseRepository : GenericRepository<Course>, ICourseRepository
         var pattern = $"%{searchTerm}%";
         return coursesQuery.Where(course => EF.Functions.ILike(course.Title, pattern) || EF.Functions.ILike(course.ShortDescription, pattern) || EF.Functions.ILike(course.Description, pattern));
     }
+
+    public async Task IncrementEnrollmentCountsAsync(Dictionary<Guid, int> enrollmentIncrementsByCourseId, CancellationToken cancellationToken = default)
+    {
+        if (enrollmentIncrementsByCourseId.Count == 0)
+        {
+            return;
+        }
+
+        var courseIds = enrollmentIncrementsByCourseId.Keys.ToList();
+        var coursesToUpdate = await _dbSet.Where(course => courseIds.Contains(course.Id)).ToListAsync(cancellationToken);
+
+        foreach (var courseToUpdate in coursesToUpdate)
+        {
+            courseToUpdate.EnrollmentCount += enrollmentIncrementsByCourseId[courseToUpdate.Id];
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
 }

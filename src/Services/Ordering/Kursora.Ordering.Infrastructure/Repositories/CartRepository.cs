@@ -15,4 +15,15 @@ public class CartRepository : GenericRepository<Cart>, ICartRepository
     {
         return await _dbSet.Include(cart => cart.Items).FirstOrDefaultAsync(cart => cart.UserId == userId, cancellationToken);
     }
+
+    public async Task ClearItemsAsync(Cart cart, CancellationToken cancellationToken = default)
+    {
+        foreach (var cartItem in cart.Items)
+        {
+            cartItem.IsDeleted = true;
+        }
+
+        _dbSet.Update(cart);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
 }

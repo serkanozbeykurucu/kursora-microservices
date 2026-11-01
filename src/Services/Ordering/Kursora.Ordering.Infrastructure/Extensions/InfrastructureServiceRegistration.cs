@@ -1,9 +1,11 @@
 using Kursora.Api.Common.Extensions;
 using Kursora.Ordering.Application.Interfaces.Infrastructure;
 using Kursora.Ordering.Application.Interfaces.Repositories;
+using Kursora.Ordering.Application.Settings;
 using Kursora.Ordering.Infrastructure.Clients;
 using Kursora.Ordering.Infrastructure.Messaging;
 using Kursora.Ordering.Infrastructure.Messaging.Consumers;
+using Kursora.Ordering.Infrastructure.Payments;
 using Kursora.Ordering.Infrastructure.Persistence;
 using Kursora.Ordering.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +20,10 @@ public static class InfrastructureServiceRegistration
 {
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration, IHostEnvironment hostEnvironment)
     {
+        services.AddOptions<PaymentSettings>()
+            .Bind(configuration.GetSection(PaymentSettings.SectionName))
+            .ValidateOnStart();
+
         services.AddDbContext<OrderingDbContext>(options =>
         {
             options.UseNpgsql(configuration.GetConnectionString("Database"), npgsql =>
@@ -44,8 +50,11 @@ public static class InfrastructureServiceRegistration
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<ICartRepository, CartRepository>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IIdempotencyRecordRepository, IdempotencyRecordRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
+        services.AddScoped<IPaymentGateway, FakePaymentGateway>();
 
         services.AddHttpClient<ICatalogClient, CatalogClient>(client =>
         {
