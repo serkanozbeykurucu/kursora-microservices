@@ -54,4 +54,17 @@ public class CourseRepository : GenericRepository<Course>, ICourseRepository
 
         await _context.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task ApplyRatingAsync(Guid courseId, decimal averageRating, int ratingCount, CancellationToken cancellationToken = default)
+    {
+        var courseToUpdate = await _dbSet.FirstOrDefaultAsync(course => course.Id == courseId, cancellationToken);
+        if (courseToUpdate is null)
+        {
+            return;
+        }
+
+        courseToUpdate.AverageRating = averageRating;
+        courseToUpdate.RatingCount = ratingCount;
+        await _context.SaveChangesAsync(cancellationToken);
+    }
 }

@@ -158,8 +158,8 @@ public static class CatalogSeeder
     private static Guid CreateDeterministicGuid(Guid courseId, int sectionIndex, int lessonIndex)
     {
         var bytes = courseId.ToByteArray();
-        bytes[14] = (byte)sectionIndex;
-        bytes[15] = (byte)lessonIndex;
+        bytes[8] = (byte)sectionIndex;
+        bytes[9] = (byte)lessonIndex;
         return new Guid(bytes);
     }
 }

@@ -72,6 +72,7 @@ public static class InfrastructureServiceRegistration
         services.AddKursoraMassTransit<CatalogDbContext>(configuration, "catalog", bus =>
         {
             bus.AddConsumer<OrderCompletedConsumer>();
+            bus.AddConsumer<CourseRatingUpdatedConsumer>();
         });
 
         return services;

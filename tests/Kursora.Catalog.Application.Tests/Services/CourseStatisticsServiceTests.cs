@@ -22,6 +22,10 @@ public class CourseStatisticsServiceTests
             .Setup(repository => repository.IncrementEnrollmentCountsAsync(It.IsAny<Dictionary<Guid, int>>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
+        _courseRepository
+            .Setup(repository => repository.ApplyRatingAsync(It.IsAny<Guid>(), It.IsAny<decimal>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
         _cacheService
             .Setup(cache => cache.RemoveByTagAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
@@ -67,5 +71,25 @@ public class CourseStatisticsServiceTests
         _cacheService.Verify(
             cache => cache.RemoveByTagAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Exactly(3));
+    }
+
+    [Fact]
+    public async Task ApplyRatingAsync_ShouldPersistRatingAndInvalidateCache()
+    {
+        // Arrange
+        var courseId = Guid.CreateVersion7();
+        var message = new CourseRatingUpdated(courseId, 4.5m, 2);
+
+        // Act
+        var serviceResponse = await _sut.ApplyRatingAsync(message, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Success);
+        _courseRepository.Verify(
+            repository => repository.ApplyRatingAsync(courseId, 4.5m, 2, It.IsAny<CancellationToken>()),
+            Times.Once);
+        _cacheService.Verify(
+            cache => cache.RemoveByTagAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
     }
 }

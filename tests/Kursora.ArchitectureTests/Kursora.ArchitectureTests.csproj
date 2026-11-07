@@ -40,6 +40,9 @@
     <ProjectReference Include="..\..\src\Services\Notification\Kursora.Notification.Domain\Kursora.Notification.Domain.csproj" />
     <ProjectReference Include="..\..\src\Services\Notification\Kursora.Notification.Application\Kursora.Notification.Application.csproj" />
     <ProjectReference Include="..\..\src\Services\Notification\Kursora.Notification.Infrastructure\Kursora.Notification.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Review\Kursora.Review.Domain\Kursora.Review.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Services\Review\Kursora.Review.Application\Kursora.Review.Application.csproj" />
+    <ProjectReference Include="..\..\src\Services\Review\Kursora.Review.Infrastructure\Kursora.Review.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

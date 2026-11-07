@@ -103,7 +103,7 @@ public class ConsulDestinationProvider : BackgroundService
                 Passive = new YarpPassiveHealthCheckConfig
                 {
                     Enabled = true,
-                    Policy = "TransportFailureRejection",
+                    Policy = "TransportFailureRate",
                     ReactivationPeriod = TimeSpan.FromSeconds(30)
                 }
             },
