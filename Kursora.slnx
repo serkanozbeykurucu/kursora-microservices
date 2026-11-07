@@ -32,6 +32,12 @@
     <Project Path="src/Services/Notification/Kursora.Notification.Domain/Kursora.Notification.Domain.csproj" />
     <Project Path="src/Services/Notification/Kursora.Notification.Infrastructure/Kursora.Notification.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/Services/Review/">
+    <Project Path="src/Services/Review/Kursora.Review.Api/Kursora.Review.Api.csproj" />
+    <Project Path="src/Services/Review/Kursora.Review.Application/Kursora.Review.Application.csproj" />
+    <Project Path="src/Services/Review/Kursora.Review.Domain/Kursora.Review.Domain.csproj" />
+    <Project Path="src/Services/Review/Kursora.Review.Infrastructure/Kursora.Review.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Kursora.ArchitectureTests/Kursora.ArchitectureTests.csproj" />
     <Project Path="tests/Kursora.Catalog.Api.Tests/Kursora.Catalog.Api.Tests.csproj" />
@@ -40,5 +46,6 @@
     <Project Path="tests/Kursora.Identity.Application.Tests/Kursora.Identity.Application.Tests.csproj" />
     <Project Path="tests/Kursora.Ordering.Application.Tests/Kursora.Ordering.Application.Tests.csproj" />
     <Project Path="tests/Kursora.Notification.Application.Tests/Kursora.Notification.Application.Tests.csproj" />
+    <Project Path="tests/Kursora.Review.Application.Tests/Kursora.Review.Application.Tests.csproj" />
   </Folder>
 </Solution>

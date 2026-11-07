@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>Kursora.Review.Api</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kursora.Review.Application\Kursora.Review.Application.csproj" />
+    <ProjectReference Include="..\Kursora.Review.Infrastructure\Kursora.Review.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Kursora.Api.Common\Kursora.Api.Common.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Kursora.Core\Kursora.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -19,10 +19,14 @@ RUN dotnet publish src/Services/Ordering/Kursora.Ordering.Api/Kursora.Ordering.A
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/publish .
 USER $APP_UID
 EXPOSE 8080
 ENV ASPNETCORE_URLS=http://+:8080
-HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=5 \
   CMD curl -f http://localhost:8080/health/live || exit 1
 ENTRYPOINT ["dotnet", "Kursora.Ordering.Api.dll"]
