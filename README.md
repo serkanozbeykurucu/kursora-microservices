@@ -20,7 +20,7 @@ Online course marketplace built with a microservices architecture — .NET 10, C
 - Copy env file once: `cp deploy/.env.example deploy/.env`
 - Host ports `5000`, `5101–5105`, `5432`, `6379`, `5672`, `8500`, etc. free (stop other stacks that bind them first)
 
-## Quick start (full backend)
+## Quick start (full stack)
 
 From the repository root:
 
@@ -29,10 +29,11 @@ cp deploy/.env.example deploy/.env
 docker compose -f deploy/docker-compose.yml up --build
 ```
 
-Wait until `gateway` is healthy, then open:
+Wait until `gateway` and `frontend` are healthy, then open:
 
 | URL | What |
 |---|---|
+| http://localhost:3000 | Next.js frontend (BFF) |
 | http://localhost:5000 | API gateway (public entry) |
 | http://localhost:5101/swagger | Identity (direct) |
 | http://localhost:5102/swagger | Catalog (direct) |
@@ -41,6 +42,15 @@ Wait until `gateway` is healthy, then open:
 | http://localhost:15672 | RabbitMQ (guest/guest) |
 | http://localhost:18888 | Aspire Dashboard (traces, logs, metrics) |
 | http://localhost:8025 | Mailpit (emails) |
+
+Frontend locally (gateway already running):
+
+```bash
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev
+```
 
 Seed users (password `Passw0rd!`): `admin@kursora.dev`, `ayse.instructor@kursora.dev`, `student1@kursora.dev`.
 
