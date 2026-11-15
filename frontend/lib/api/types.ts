@@ -113,10 +113,59 @@ export type IdentityTokenResponse = {
 
 export type RegisterableRole = "Student" | "Instructor";
 
+export type UserRole = "Student" | "Instructor" | "Admin";
+
 export const RegisterableRoleValue = {
   Student: 1,
   Instructor: 2,
 } as const;
+
+export const CourseLevelValue = {
+  Beginner: 0,
+  Intermediate: 1,
+  Advanced: 2,
+} as const;
+
+export type CourseLevelName = keyof typeof CourseLevelValue;
+
+export type CourseWriteInput = {
+  title: string;
+  shortDescription: string;
+  description: string;
+  price: number;
+  level: number;
+  categoryId: string;
+  thumbnailUrl?: string | null;
+};
+
+export type SectionWriteInput = {
+  title: string;
+  order: number;
+};
+
+export type LessonWriteInput = {
+  title: string;
+  durationMinutes: number;
+  order: number;
+  isPreview: boolean;
+  videoUrl?: string | null;
+};
+
+export type CategoryWriteInput = {
+  name: string;
+};
+
+export type UpdateUserInput = {
+  fullName: string;
+  role: UserRole;
+};
+
+export type UserSearchParams = {
+  search?: string;
+  role?: string;
+  pageNumber?: number;
+  pageSize?: number;
+};
 
 export type CartItem = {
   courseId: string;

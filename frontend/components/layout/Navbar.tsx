@@ -49,6 +49,30 @@ export async function Navbar() {
 
           {currentUser ? (
             <>
+              {currentUser.role === "Instructor" ? (
+                <Link
+                  href="/instructor"
+                  className="text-sm font-medium text-muted-foreground transition-colors hover:text-ink"
+                >
+                  Instructor
+                </Link>
+              ) : null}
+              {currentUser.role === "Admin" ? (
+                <>
+                  <Link
+                    href="/admin/users"
+                    className="text-sm font-medium text-muted-foreground transition-colors hover:text-ink"
+                  >
+                    Users
+                  </Link>
+                  <Link
+                    href="/admin/categories"
+                    className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-ink sm:inline"
+                  >
+                    Categories
+                  </Link>
+                </>
+              ) : null}
               <Link
                 href="/my-courses"
                 className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-ink sm:inline"
