@@ -3,10 +3,16 @@ import "server-only";
 import { gatewayFetch } from "@/lib/api/gateway";
 import type {
   Category,
+  CategoryWriteInput,
   CourseDetail,
   CourseSearchParams,
   CourseSummary,
+  CourseWriteInput,
+  Lesson,
+  LessonWriteInput,
   Paginated,
+  Section,
+  SectionWriteInput,
 } from "@/lib/api/types";
 
 function toSearchQuery(params: CourseSearchParams): string {
@@ -56,6 +62,51 @@ export async function getCategories(): Promise<Category[]> {
   return page.items;
 }
 
+export async function getManagedCategories(): Promise<Category[]> {
+  const page = await gatewayFetch<Paginated<Category>>(
+    "/catalog/api/v1/categories?pageNumber=1&pageSize=100",
+    {
+      cache: "no-store",
+    },
+  );
+
+  return page.items;
+}
+
+export async function createCategory(
+  input: CategoryWriteInput,
+): Promise<Category> {
+  return gatewayFetch<Category>("/catalog/api/v1/categories", {
+    method: "POST",
+    body: input,
+    cache: "no-store",
+  });
+}
+
+export async function updateCategory(
+  categoryId: string,
+  input: CategoryWriteInput,
+): Promise<Category> {
+  return gatewayFetch<Category>(
+    `/catalog/api/v1/categories/${encodeURIComponent(categoryId)}`,
+    {
+      method: "PUT",
+      body: input,
+      cache: "no-store",
+    },
+  );
+}
+
+export async function deleteCategory(categoryId: string): Promise<void> {
+  await gatewayFetch<unknown>(
+    `/catalog/api/v1/categories/${encodeURIComponent(categoryId)}`,
+    {
+      method: "DELETE",
+      cache: "no-store",
+    },
+  );
+}
+
 export async function searchCourses(
   params: CourseSearchParams = {},
 ): Promise<Paginated<CourseSummary>> {
@@ -69,9 +120,158 @@ export async function searchCourses(
   );
 }
 
+export async function getMyCourses(
+  pageNumber = 1,
+  pageSize = 20,
+): Promise<Paginated<CourseSummary>> {
+  const query = new URLSearchParams({
+    pageNumber: String(pageNumber),
+    pageSize: String(pageSize),
+  });
+
+  return gatewayFetch<Paginated<CourseSummary>>(
+    `/catalog/api/v1/courses/mine?${query.toString()}`,
+    {
+      cache: "no-store",
+    },
+  );
+}
+
 export async function getCourseById(courseId: string): Promise<CourseDetail> {
   return gatewayFetch<CourseDetail>(`/catalog/api/v1/courses/${courseId}`, {
     auth: false,
     next: { revalidate: 60 },
   });
+}
+
+export async function getManagedCourseById(
+  courseId: string,
+): Promise<CourseDetail> {
+  return gatewayFetch<CourseDetail>(
+    `/catalog/api/v1/courses/${encodeURIComponent(courseId)}`,
+    {
+      cache: "no-store",
+    },
+  );
+}
+
+export async function createCourse(
+  input: CourseWriteInput,
+): Promise<CourseDetail> {
+  return gatewayFetch<CourseDetail>("/catalog/api/v1/courses", {
+    method: "POST",
+    body: input,
+    cache: "no-store",
+  });
+}
+
+export async function updateCourse(
+  courseId: string,
+  input: CourseWriteInput,
+): Promise<CourseDetail> {
+  return gatewayFetch<CourseDetail>(
+    `/catalog/api/v1/courses/${encodeURIComponent(courseId)}`,
+    {
+      method: "PUT",
+      body: input,
+      cache: "no-store",
+    },
+  );
+}
+
+export async function publishCourse(courseId: string): Promise<CourseDetail> {
+  return gatewayFetch<CourseDetail>(
+    `/catalog/api/v1/courses/${encodeURIComponent(courseId)}/publish`,
+    {
+      method: "POST",
+      cache: "no-store",
+    },
+  );
+}
+
+export async function createSection(
+  courseId: string,
+  input: SectionWriteInput,
+): Promise<Section> {
+  return gatewayFetch<Section>(
+    `/catalog/api/v1/courses/${encodeURIComponent(courseId)}/sections`,
+    {
+      method: "POST",
+      body: input,
+      cache: "no-store",
+    },
+  );
+}
+
+export async function updateSection(
+  courseId: string,
+  sectionId: string,
+  input: SectionWriteInput,
+): Promise<Section> {
+  return gatewayFetch<Section>(
+    `/catalog/api/v1/courses/${encodeURIComponent(courseId)}/sections/${encodeURIComponent(sectionId)}`,
+    {
+      method: "PUT",
+      body: input,
+      cache: "no-store",
+    },
+  );
+}
+
+export async function deleteSection(
+  courseId: string,
+  sectionId: string,
+): Promise<void> {
+  await gatewayFetch<unknown>(
+    `/catalog/api/v1/courses/${encodeURIComponent(courseId)}/sections/${encodeURIComponent(sectionId)}`,
+    {
+      method: "DELETE",
+      cache: "no-store",
+    },
+  );
+}
+
+export async function createLesson(
+  courseId: string,
+  sectionId: string,
+  input: LessonWriteInput,
+): Promise<Lesson> {
+  return gatewayFetch<Lesson>(
+    `/catalog/api/v1/courses/${encodeURIComponent(courseId)}/sections/${encodeURIComponent(sectionId)}/lessons`,
+    {
+      method: "POST",
+      body: input,
+      cache: "no-store",
+    },
+  );
+}
+
+export async function updateLesson(
+  courseId: string,
+  sectionId: string,
+  lessonId: string,
+  input: LessonWriteInput,
+): Promise<Lesson> {
+  return gatewayFetch<Lesson>(
+    `/catalog/api/v1/courses/${encodeURIComponent(courseId)}/sections/${encodeURIComponent(sectionId)}/lessons/${encodeURIComponent(lessonId)}`,
+    {
+      method: "PUT",
+      body: input,
+      cache: "no-store",
+    },
+  );
+}
+
+export async function deleteLesson(
+  courseId: string,
+  sectionId: string,
+  lessonId: string,
+): Promise<void> {
+  await gatewayFetch<unknown>(
+    `/catalog/api/v1/courses/${encodeURIComponent(courseId)}/sections/${encodeURIComponent(sectionId)}/lessons/${encodeURIComponent(lessonId)}`,
+    {
+      method: "DELETE",
+      cache: "no-store",
+    },
+  );
 }

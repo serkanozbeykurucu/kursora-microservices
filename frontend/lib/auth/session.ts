@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 import { gatewayFetch } from "@/lib/api/gateway";
-import type { User } from "@/lib/api/types";
+import type { User, UserRole } from "@/lib/api/types";
 import {
   ACCESS_TOKEN_COOKIE,
   ACCESS_TOKEN_REFRESH_WINDOW_SECONDS,
@@ -87,6 +88,15 @@ export async function getCurrentUser(): Promise<User | null> {
   } catch {
     return null;
   }
+}
+
+export async function requireRole(role: UserRole): Promise<User> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser || currentUser.role !== role) {
+    redirect("/");
+  }
+
+  return currentUser;
 }
 
 export { isProtectedPath } from "@/lib/auth/cookie-headers";
