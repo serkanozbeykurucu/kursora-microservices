@@ -24,3 +24,10 @@ export function formatDurationMinutes(totalMinutes: number): string {
 
   return `${hours} h ${minutes} min`;
 }
+
+export function formatDateTime(value: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+}

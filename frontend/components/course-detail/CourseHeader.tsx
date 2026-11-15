@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AddToCartButton } from "@/components/course-detail/AddToCartButton";
 import { CourseThumbnail } from "@/components/courses/CourseThumbnail";
 import { buttonVariants } from "@/components/ui/button";
 import type { CourseDetail } from "@/lib/api/types";
@@ -9,9 +10,14 @@ import { cn } from "@/lib/utils";
 type CourseHeaderProps = {
   course: CourseDetail;
   isSignedIn: boolean;
+  isEnrolled: boolean;
 };
 
-export function CourseHeader({ course, isSignedIn }: CourseHeaderProps) {
+export function CourseHeader({
+  course,
+  isSignedIn,
+  isEnrolled,
+}: CourseHeaderProps) {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.75fr)] lg:items-start">
       <div className="space-y-5">
@@ -50,11 +56,7 @@ export function CourseHeader({ course, isSignedIn }: CourseHeaderProps) {
           <p className="font-display text-3xl font-semibold text-ink">
             {formatPricePln(course.price)}
           </p>
-          {isSignedIn ? (
-            <p className="text-sm text-muted-foreground">
-              Cart and checkout arrive in the next phase.
-            </p>
-          ) : (
+          {!isSignedIn ? (
             <Link
               href={`/login?returnUrl=${encodeURIComponent(`/courses/${course.id}`)}`}
               className={cn(
@@ -64,7 +66,21 @@ export function CourseHeader({ course, isSignedIn }: CourseHeaderProps) {
             >
               Sign in to enroll
             </Link>
-          )}
+          ) : null}
+          {isSignedIn && isEnrolled ? (
+            <Link
+              href={`/my-courses/${course.id}`}
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "btn-press h-11 w-full rounded-full bg-forest text-chalk hover:bg-forest/90",
+              )}
+            >
+              Go to course
+            </Link>
+          ) : null}
+          {isSignedIn && !isEnrolled ? (
+            <AddToCartButton courseId={course.id} />
+          ) : null}
         </div>
       </aside>
     </div>
