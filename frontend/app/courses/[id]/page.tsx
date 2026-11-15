@@ -7,6 +7,7 @@ import { ReviewList } from "@/components/course-detail/ReviewList";
 import { Container } from "@/components/layout/Container";
 import { getCourseById } from "@/lib/api/catalog";
 import { ApiError } from "@/lib/api/errors";
+import { checkEnrollment } from "@/lib/api/ordering";
 import { getCourseReviews, getRatingSummary } from "@/lib/api/reviews";
 import { getAccessToken } from "@/lib/auth/session";
 
@@ -19,6 +20,7 @@ export default async function CourseDetailPage({
 }: CourseDetailPageProps) {
   const { id } = await params;
   const accessToken = await getAccessToken();
+  const isSignedIn = Boolean(accessToken);
 
   let course;
   try {
@@ -31,18 +33,25 @@ export default async function CourseDetailPage({
     throw error;
   }
 
-  const [ratingSummary, reviewsPage] = await Promise.all([
+  const [ratingSummary, reviewsPage, enrollmentCheck] = await Promise.all([
     getRatingSummary(id).catch(() => ({
       average: course.averageRating,
       count: course.ratingCount,
       distribution: {},
     })),
     getCourseReviews(id).catch(() => null),
+    isSignedIn
+      ? checkEnrollment(id).catch(() => ({ courseId: id, isEnrolled: false }))
+      : Promise.resolve({ courseId: id, isEnrolled: false }),
   ]);
 
   return (
     <Container className="space-y-14 py-12 sm:py-16">
-      <CourseHeader course={course} isSignedIn={Boolean(accessToken)} />
+      <CourseHeader
+        course={course}
+        isSignedIn={isSignedIn}
+        isEnrolled={enrollmentCheck.isEnrolled}
+      />
 
       <section className="space-y-4">
         <h2 className="font-display text-3xl font-semibold tracking-tight text-ink">

@@ -117,3 +117,69 @@ export const RegisterableRoleValue = {
   Student: 1,
   Instructor: 2,
 } as const;
+
+export type CartItem = {
+  courseId: string;
+  title: string;
+  price: number;
+  instructorId: string;
+  thumbnailUrl: string | null;
+};
+
+export type Cart = {
+  id: string;
+  userId: string;
+  items: CartItem[];
+  totalAmount: number;
+};
+
+export type OrderItem = {
+  courseId: string;
+  title: string;
+  price: number;
+  instructorId: string;
+};
+
+export type Order = {
+  id: string;
+  orderNumber: string;
+  userId: string;
+  userEmail: string;
+  userFullName: string;
+  status: string;
+  totalAmount: number;
+  paidAt: string | null;
+  failureReason: string | null;
+  items: OrderItem[];
+  createdAt: string;
+};
+
+export type Enrollment = {
+  id: string;
+  courseId: string;
+  orderId: string;
+  createdAt: string;
+};
+
+export type EnrollmentCheck = {
+  courseId: string;
+  isEnrolled: boolean;
+};
+
+export type AppNotification = {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  sentAt: string | null;
+  readAt: string | null;
+  createdAt: string;
+};
+
+export type UnreadCount = {
+  count: number;
+};
+
+export type CheckoutResult =
+  | { outcome: "paid"; order: Order; message: string }
+  | { outcome: "payment_failed"; order: Order; message: string };
