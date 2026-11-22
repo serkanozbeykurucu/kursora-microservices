@@ -7,7 +7,7 @@ Online course marketplace built with a microservices architecture — .NET 10, C
 | Service | Purpose | Host port |
 |---|---|---|
 | Identity | Registration, login, tokens, user management (ASP.NET Core Identity) | 5101 |
-| Catalog | Courses, categories, curriculum, search (cached) | 5102 |
+| Catalog | Courses, categories, curriculum, search (cached) | via gateway (scalable) |
 | Ordering | Cart, checkout, orders, enrollments | 5103 |
 | Review | Ratings & reviews | 5104 |
 | Notification | Email + in-app notifications | 5105 |
@@ -18,7 +18,7 @@ Online course marketplace built with a microservices architecture — .NET 10, C
 - Docker Desktop (or Docker Engine + Compose v2)
 - .NET 10 SDK (for IDE runs / tests)
 - Copy env file once: `cp deploy/.env.example deploy/.env`
-- Host ports `5000`, `5101–5105`, `5432`, `6379`, `5672`, `8500`, etc. free (stop other stacks that bind them first)
+- Host ports `5000`, `5101`, `5103–5105`, `5432`, `6379`, `5672`, `8500`, etc. free (stop other stacks that bind them first)
 
 ## Quick start (full stack)
 
@@ -36,12 +36,14 @@ Wait until `gateway` and `frontend` are healthy, then open:
 | http://localhost:3000 | Next.js frontend (BFF) |
 | http://localhost:5000 | API gateway (public entry) |
 | http://localhost:5101/swagger | Identity (direct) |
-| http://localhost:5102/swagger | Catalog (direct) |
 | http://localhost:5104/swagger | Review (direct) |
 | http://localhost:8500 | Consul (registry + KV) |
 | http://localhost:15672 | RabbitMQ (guest/guest) |
 | http://localhost:18888 | Aspire Dashboard (traces, logs, metrics) |
 | http://localhost:8025 | Mailpit (emails) |
+
+Catalog is not published on host port `5102` (so it can scale). Reach it through the gateway
+(`/catalog/...`) or the Docker network.
 
 Frontend locally (gateway already running):
 
@@ -86,6 +88,14 @@ dotnet test Kursora.slnx
 5. Confirm Catalog shows the new average: `GET http://localhost:5000/catalog/api/v1/courses/{id}` (`averageRating` / `ratingCount`).
 6. Confirm Consul lists `identity-service`, `catalog-service`, `ordering-service`, `review-service`, `notification-service`, `gateway-service` as healthy.
 
-## Docs
+## Observability & failure drills
 
-Architecture and phase roadmap live under `docs/` (`CLAUDE.md` is the agent entry point).
+- Aspire Dashboard: `http://localhost:18888` — one checkout should show a single trace across
+gateway → ordering → catalog → MassTransit consumers.
+- Scale Catalog and watch `X-Instance-Id` alternate:
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d --scale catalog-service=2 --no-recreate
+```
+
+- Step-by-step breaker / outbox / queue drills: [`docs/demo/failure-drills.md`](docs/demo/failure-drills.md).

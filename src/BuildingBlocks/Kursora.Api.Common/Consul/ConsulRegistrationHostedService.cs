@@ -37,14 +37,15 @@ public class ConsulRegistrationHostedService : IHostedService
 
         var hostname = Environment.MachineName;
         var serviceId = $"{registration.ServiceName}-{hostname}-{registration.Port}";
-        var healthCheckHost = string.IsNullOrWhiteSpace(registration.HealthCheckAddress) ? registration.Address : registration.HealthCheckAddress;
+        var instanceAddress = ResolveInstanceAddress(registration, hostname);
+        var healthCheckHost = ResolveHealthCheckHost(registration, instanceAddress);
         var healthCheckUrl = $"http://{healthCheckHost}:{registration.Port}/health/ready";
 
         var agentRegistration = new AgentServiceRegistration
         {
             ID = serviceId,
             Name = registration.ServiceName,
-            Address = registration.Address,
+            Address = instanceAddress,
             Port = registration.Port,
             Tags = ["v1", "kursora"],
             Check = new AgentServiceCheck
@@ -60,9 +61,10 @@ public class ConsulRegistrationHostedService : IHostedService
         _registeredServiceId = serviceId;
 
         _logger.LogInformation(
-            "Registered with Consul. ServiceName: {ServiceName}, ServiceId: {ServiceId}, HealthCheckUrl: {HealthCheckUrl}",
+            "Registered with Consul. ServiceName: {ServiceName}, ServiceId: {ServiceId}, Address: {Address}, HealthCheckUrl: {HealthCheckUrl}",
             registration.ServiceName,
             serviceId,
+            instanceAddress,
             healthCheckUrl);
     }
 
@@ -76,5 +78,39 @@ public class ConsulRegistrationHostedService : IHostedService
         await _consulClient.Agent.ServiceDeregister(_registeredServiceId, cancellationToken);
 
         _logger.LogInformation("Deregistered from Consul. ServiceId: {ServiceId}", _registeredServiceId);
+    }
+
+    private static string ResolveInstanceAddress(ConsulRegistrationSettings registration, string hostname)
+    {
+        if (string.IsNullOrWhiteSpace(registration.Address))
+        {
+            return hostname;
+        }
+
+        var addressMatchesServiceName = string.Equals(registration.Address, registration.ServiceName, StringComparison.OrdinalIgnoreCase);
+
+        if (addressMatchesServiceName)
+        {
+            return hostname;
+        }
+
+        return registration.Address;
+    }
+
+    private static string ResolveHealthCheckHost(ConsulRegistrationSettings registration, string instanceAddress)
+    {
+        if (string.IsNullOrWhiteSpace(registration.HealthCheckAddress))
+        {
+            return instanceAddress;
+        }
+
+        var healthCheckMatchesServiceName = string.Equals(registration.HealthCheckAddress, registration.ServiceName, StringComparison.OrdinalIgnoreCase);
+
+        if (healthCheckMatchesServiceName)
+        {
+            return instanceAddress;
+        }
+
+        return registration.HealthCheckAddress;
     }
 }

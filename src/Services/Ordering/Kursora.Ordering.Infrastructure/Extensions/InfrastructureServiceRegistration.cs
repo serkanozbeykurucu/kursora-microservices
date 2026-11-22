@@ -5,6 +5,7 @@ using Kursora.Ordering.Application.Settings;
 using Kursora.Ordering.Infrastructure.Clients;
 using Kursora.Ordering.Infrastructure.Messaging;
 using Kursora.Ordering.Infrastructure.Messaging.Consumers;
+using Kursora.Ordering.Infrastructure.Metrics;
 using Kursora.Ordering.Infrastructure.Payments;
 using Kursora.Ordering.Infrastructure.Persistence;
 using Kursora.Ordering.Infrastructure.Repositories;
@@ -55,6 +56,7 @@ public static class InfrastructureServiceRegistration
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
         services.AddScoped<IPaymentGateway, FakePaymentGateway>();
+        services.AddSingleton<IOrderingMetrics, OrderingMetrics>();
 
         services.AddHttpClient<ICatalogClient, CatalogClient>(client =>
         {

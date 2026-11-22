@@ -30,6 +30,7 @@ public class CheckoutServiceTests
     private readonly Mock<ICatalogClient> _catalogClient = new();
     private readonly Mock<IPaymentGateway> _paymentGateway = new();
     private readonly Mock<IEventPublisher> _eventPublisher = new();
+    private readonly Mock<IOrderingMetrics> _orderingMetrics = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
     private readonly Mock<IValidator<CheckoutRequest>> _checkoutValidator = new();
     private readonly Mock<ILogger<CheckoutService>> _logger = new();
@@ -96,6 +97,7 @@ public class CheckoutServiceTests
             _catalogClient.Object,
             _paymentGateway.Object,
             _eventPublisher.Object,
+            _orderingMetrics.Object,
             _unitOfWork.Object,
             _checkoutValidator.Object,
             _mapper,
@@ -276,6 +278,8 @@ public class CheckoutServiceTests
         _eventPublisher.Verify(
             publisher => publisher.PublishAsync(It.IsAny<OrderPaymentFailed>(), It.IsAny<CancellationToken>()),
             Times.Once);
+        _orderingMetrics.Verify(metrics => metrics.RecordPaymentFailed(), Times.Once);
+        _orderingMetrics.Verify(metrics => metrics.RecordOrderCompleted(), Times.Never);
         _cartRepository.Verify(repository => repository.ClearItemsAsync(It.IsAny<Cart>(), It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWork.Verify(
             unitOfWork => unitOfWork.ExecuteInTransactionAsync(It.IsAny<Func<CancellationToken, Task<IServiceResponse>>>(), It.IsAny<CancellationToken>()),
@@ -299,6 +303,7 @@ public class CheckoutServiceTests
         _eventPublisher.Verify(
             publisher => publisher.PublishAsync(It.IsAny<OrderPaymentFailed>(), It.IsAny<CancellationToken>()),
             Times.Once);
+        _orderingMetrics.Verify(metrics => metrics.RecordPaymentFailed(), Times.Once);
     }
 
     [Fact]
@@ -320,6 +325,7 @@ public class CheckoutServiceTests
         _eventPublisher.Verify(
             publisher => publisher.PublishAsync(It.IsAny<OrderCompleted>(), It.IsAny<CancellationToken>()),
             Times.Once);
+        _orderingMetrics.Verify(metrics => metrics.RecordOrderCompleted(), Times.Once);
         _cartRepository.Verify(repository => repository.ClearItemsAsync(It.IsAny<Cart>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -348,6 +354,8 @@ public class CheckoutServiceTests
         _eventPublisher.Verify(
             publisher => publisher.PublishAsync(It.IsAny<OrderCompleted>(), It.IsAny<CancellationToken>()),
             Times.Once);
+        _orderingMetrics.Verify(metrics => metrics.RecordOrderCompleted(), Times.Once);
+        _orderingMetrics.Verify(metrics => metrics.RecordPaymentFailed(), Times.Never);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         _idempotencyRecordRepository.Verify(
             repository => repository.AddAsync(It.IsAny<IdempotencyRecord>(), It.IsAny<CancellationToken>()),
