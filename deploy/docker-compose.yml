@@ -127,7 +127,6 @@ services:
     build:
       context: ..
       dockerfile: src/Services/Catalog/Kursora.Catalog.Api/Dockerfile
-    container_name: kursora-catalog
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=catalog_db;Username=${POSTGRES_USER:-kursora};Password=${POSTGRES_PASSWORD:-change_me}
@@ -140,10 +139,8 @@ services:
       Consul__Registration__ServiceName: catalog-service
       Consul__Registration__Address: catalog-service
       Consul__Registration__Port: "8080"
-      Consul__Registration__HealthCheckAddress: catalog-service 
+      Consul__Registration__HealthCheckAddress: catalog-service
       OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889
-    ports:
-      - "5102:8080"
     depends_on:
       postgres:
         condition: service_healthy

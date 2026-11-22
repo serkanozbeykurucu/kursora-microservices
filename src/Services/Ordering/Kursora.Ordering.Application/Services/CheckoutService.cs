@@ -33,6 +33,7 @@ public class CheckoutService : ICheckoutService
     private readonly ICatalogClient _catalogClient;
     private readonly IPaymentGateway _paymentGateway;
     private readonly IEventPublisher _eventPublisher;
+    private readonly IOrderingMetrics _orderingMetrics;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IValidator<CheckoutRequest> _checkoutValidator;
     private readonly IMapper _mapper;
@@ -48,6 +49,7 @@ public class CheckoutService : ICheckoutService
         ICatalogClient catalogClient,
         IPaymentGateway paymentGateway,
         IEventPublisher eventPublisher,
+        IOrderingMetrics orderingMetrics,
         IUnitOfWork unitOfWork,
         IValidator<CheckoutRequest> checkoutValidator,
         IMapper mapper,
@@ -61,6 +63,7 @@ public class CheckoutService : ICheckoutService
         _catalogClient = catalogClient;
         _paymentGateway = paymentGateway;
         _eventPublisher = eventPublisher;
+        _orderingMetrics = orderingMetrics;
         _unitOfWork = unitOfWork;
         _checkoutValidator = checkoutValidator;
         _mapper = mapper;
@@ -129,6 +132,7 @@ public class CheckoutService : ICheckoutService
             var orderResponse = new Response<OrderDto>(ResponseCode.Created, _mapper.Map<OrderDto>(paidOrder), "Order completed.");
             await StoreIdempotencyResponseAsync(currentUserId, idempotencyKey, orderResponse, transactionToken);
 
+            _orderingMetrics.RecordOrderCompleted();
             _logger.LogInformation(
                 "Checkout completed. OrderId: {OrderId} OrderNumber: {OrderNumber} UserId: {UserId}",
                 paidOrder.Id,
@@ -212,6 +216,7 @@ public class CheckoutService : ICheckoutService
         var orderResponse = new Response<OrderDto>(ResponseCode.UnprocessableEntity, _mapper.Map<OrderDto>(failedOrder), "Payment failed.");
         await StoreIdempotencyResponseAsync(_userUtility.GetUserId(), idempotencyKey, orderResponse, cancellationToken);
 
+        _orderingMetrics.RecordPaymentFailed();
         _logger.LogInformation(
             "Checkout payment failed. OrderId: {OrderId} OrderNumber: {OrderNumber} Reason: {Reason}",
             failedOrder.Id,
