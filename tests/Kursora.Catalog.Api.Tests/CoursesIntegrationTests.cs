@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using FluentAssertions;
 using Kursora.Catalog.Application.Dtos.CategoryDtos;
 using Kursora.Catalog.Application.Dtos.CourseDtos;

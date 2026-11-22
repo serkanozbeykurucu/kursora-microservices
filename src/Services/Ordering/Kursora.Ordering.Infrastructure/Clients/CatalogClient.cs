@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using Kursora.Core.Responses;
 using Kursora.Ordering.Application.Constants;
 using Kursora.Ordering.Application.Dtos.CatalogDtos;

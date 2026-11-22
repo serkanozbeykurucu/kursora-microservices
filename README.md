@@ -1,6 +1,6 @@
 # Kursora
 
-Online course marketplace built with a microservices architecture — .NET 10, Clean Architecture, YARP, Consul, RabbitMQ (MassTransit), PostgreSQL, Redis, OpenTelemetry and a Next.js frontend (Phase 7+).
+Online course marketplace built with a microservices architecture — .NET 11, Clean Architecture, YARP, Consul, RabbitMQ (MassTransit), PostgreSQL, Redis, OpenTelemetry and a Next.js frontend (Phase 7+).
 
 ## Services
 
@@ -16,7 +16,7 @@ Online course marketplace built with a microservices architecture — .NET 10, C
 ## Prerequisites
 
 - Docker Desktop (or Docker Engine + Compose v2)
-- .NET 10 SDK (for IDE runs / tests)
+- .NET 11 SDK (for IDE runs / tests)
 - Copy env file once: `cp deploy/.env.example deploy/.env`
 - Host ports `5000`, `5101`, `5103–5105`, `5432`, `6379`, `5672`, `8500`, etc. free (stop other stacks that bind them first)
 

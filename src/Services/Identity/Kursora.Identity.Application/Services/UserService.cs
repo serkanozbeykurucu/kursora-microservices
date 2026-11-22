@@ -19,6 +19,7 @@ namespace Kursora.Identity.Application.Services;
 public class UserService : IUserService
 {
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly RoleManager<IdentityRole<Guid>> _roleManager;
     private readonly IUserReadRepository _userReadRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IEventPublisher _eventPublisher;
@@ -28,6 +29,7 @@ public class UserService : IUserService
 
     public UserService(
         UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole<Guid>> roleManager,
         IUserReadRepository userReadRepository,
         IUnitOfWork unitOfWork,
         IEventPublisher eventPublisher,
@@ -36,6 +38,7 @@ public class UserService : IUserService
         ILogger<UserService> logger)
     {
         _userManager = userManager;
+        _roleManager = roleManager;
         _userReadRepository = userReadRepository;
         _unitOfWork = unitOfWork;
         _eventPublisher = eventPublisher;
@@ -136,6 +139,11 @@ public class UserService : IUserService
         if (userToUpdate is null)
         {
             return new Response(ResponseCode.NotFound, "User not found.");
+        }
+
+        if (!await _roleManager.RoleExistsAsync(request.Role))
+        {
+            return new Response(ResponseCode.BadRequest, $"Role {request.Role} does not exist.");
         }
 
         return await _unitOfWork.ExecuteInTransactionAsync(async transactionToken =>

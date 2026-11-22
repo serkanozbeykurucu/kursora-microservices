@@ -29,7 +29,7 @@ public class MailKitEmailSender : IEmailSender
 
         using var smtpClient = new SmtpClient();
         await smtpClient.ConnectAsync(settings.SmtpHost, settings.SmtpPort, MailKit.Security.SecureSocketOptions.None, cancellationToken);
-        await smtpClient.SendAsync(message, cancellationToken);
+        await smtpClient.SendAsync(new SmtpSendRequest(message), cancellationToken);
         await smtpClient.DisconnectAsync(true, cancellationToken);
 
         _logger.LogInformation("Email sent. To: {ToAddress} Subject: {Subject}", toAddress, subject);
