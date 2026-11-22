@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using FluentAssertions;
 using Kursora.Core.Constants;
 using Kursora.Identity.Application.Dtos.AuthDtos;

@@ -17,6 +17,7 @@ namespace Kursora.Identity.Application.Services;
 public class RegistrationService : IRegistrationService
 {
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly RoleManager<IdentityRole<Guid>> _roleManager;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IEventPublisher _eventPublisher;
     private readonly IValidator<RegisterRequest> _registerValidator;
@@ -25,6 +26,7 @@ public class RegistrationService : IRegistrationService
 
     public RegistrationService(
         UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole<Guid>> roleManager,
         IUnitOfWork unitOfWork,
         IEventPublisher eventPublisher,
         IValidator<RegisterRequest> registerValidator,
@@ -32,6 +34,7 @@ public class RegistrationService : IRegistrationService
         ILogger<RegistrationService> logger)
     {
         _userManager = userManager;
+        _roleManager = roleManager;
         _unitOfWork = unitOfWork;
         _eventPublisher = eventPublisher;
         _registerValidator = registerValidator;
@@ -47,6 +50,12 @@ public class RegistrationService : IRegistrationService
             return new Response(ResponseCode.BadRequest, string.Join("; ", validation.Errors.Select(error => error.ErrorMessage)));
         }
 
+        var roleName = request.Role.ToString();
+        if (!await _roleManager.RoleExistsAsync(roleName))
+        {
+            return new Response(ResponseCode.BadRequest, $"Role {roleName} does not exist.");
+        }
+
         return await _unitOfWork.ExecuteInTransactionAsync(async transactionToken =>
         {
             var newUser = _mapper.Map<ApplicationUser>(request);
@@ -57,7 +66,6 @@ public class RegistrationService : IRegistrationService
                 return new Response(ResponseCode.BadRequest, JoinIdentityErrors(createUserResult));
             }
 
-            var roleName = request.Role.ToString();
             var addRoleResult = await _userManager.AddToRoleAsync(newUser, roleName);
             if (!addRoleResult.Succeeded)
             {

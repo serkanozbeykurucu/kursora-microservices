@@ -1,5 +1,4 @@
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Kursora.Catalog.Api.Controllers;
 using Kursora.Catalog.Infrastructure.Persistence;
@@ -12,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Testcontainers.PostgreSql;
 using Testcontainers.Redis;
@@ -139,27 +139,28 @@ public class CatalogWebApplicationFactory : IAsyncLifetime
             _redisConnectionString = redisConnectionString;
         }
 
+        protected override void ConfigureWebApplicationBuilder(IHostApplicationBuilder builder)
+        {
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Database"] = _postgresConnectionString,
+                ["Redis:ConnectionString"] = _redisConnectionString,
+                ["BearerToken:AccessTokenExpirationMinutes"] = "15",
+                ["BearerToken:RefreshTokenExpirationDays"] = "7",
+                ["Consul:Address"] = "http://localhost:8500",
+                ["Consul:Registration:ServiceName"] = "catalog-service",
+                ["Consul:Registration:Address"] = "localhost",
+                ["Consul:Registration:Port"] = "0",
+                ["RabbitMq:Host"] = "in-memory",
+                ["RabbitMq:VirtualHost"] = "/",
+                ["RabbitMq:Username"] = "guest",
+                ["RabbitMq:Password"] = "guest"
+            });
+        }
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
-            builder.ConfigureAppConfiguration((_, configurationBuilder) =>
-            {
-                configurationBuilder.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:Database"] = _postgresConnectionString,
-                    ["Redis:ConnectionString"] = _redisConnectionString,
-                    ["BearerToken:AccessTokenExpirationMinutes"] = "15",
-                    ["BearerToken:RefreshTokenExpirationDays"] = "7",
-                    ["Consul:Address"] = "http://localhost:8500",
-                    ["Consul:Registration:ServiceName"] = "catalog-service",
-                    ["Consul:Registration:Address"] = "localhost",
-                    ["Consul:Registration:Port"] = "0",
-                    ["RabbitMq:Host"] = "in-memory",
-                    ["RabbitMq:VirtualHost"] = "/",
-                    ["RabbitMq:Username"] = "guest",
-                    ["RabbitMq:Password"] = "guest"
-                });
-            });
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll(typeof(DbContextOptions<CatalogDbContext>));
@@ -180,27 +181,28 @@ public class CatalogWebApplicationFactory : IAsyncLifetime
             _redisConnectionString = redisConnectionString;
         }
 
+        protected override void ConfigureWebApplicationBuilder(IHostApplicationBuilder builder)
+        {
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Database"] = _postgresConnectionString,
+                ["Redis:ConnectionString"] = _redisConnectionString,
+                ["BearerToken:AccessTokenExpirationMinutes"] = "15",
+                ["BearerToken:RefreshTokenExpirationDays"] = "7",
+                ["Consul:Address"] = "http://localhost:8500",
+                ["Consul:Registration:ServiceName"] = "identity-service",
+                ["Consul:Registration:Address"] = "localhost",
+                ["Consul:Registration:Port"] = "0",
+                ["RabbitMq:Host"] = "in-memory",
+                ["RabbitMq:VirtualHost"] = "/",
+                ["RabbitMq:Username"] = "guest",
+                ["RabbitMq:Password"] = "guest"
+            });
+        }
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
-            builder.ConfigureAppConfiguration((_, configurationBuilder) =>
-            {
-                configurationBuilder.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:Database"] = _postgresConnectionString,
-                    ["Redis:ConnectionString"] = _redisConnectionString,
-                    ["BearerToken:AccessTokenExpirationMinutes"] = "15",
-                    ["BearerToken:RefreshTokenExpirationDays"] = "7",
-                    ["Consul:Address"] = "http://localhost:8500",
-                    ["Consul:Registration:ServiceName"] = "identity-service",
-                    ["Consul:Registration:Address"] = "localhost",
-                    ["Consul:Registration:Port"] = "0",
-                    ["RabbitMq:Host"] = "in-memory",
-                    ["RabbitMq:VirtualHost"] = "/",
-                    ["RabbitMq:Username"] = "guest",
-                    ["RabbitMq:Password"] = "guest"
-                });
-            });
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll(typeof(DbContextOptions<IdentityDbContext>));
