@@ -124,4 +124,224 @@ public class LessonServiceTests
         // Assert
         serviceResponse.ResponseCode.Should().Be(ResponseCode.Created);
     }
+
+    [Fact]
+    public async Task CreateAsync_ShouldReturnBadRequest_WhenValidationFails()
+    {
+        // Arrange
+        var request = new CreateLessonRequest { Title = string.Empty, DurationMinutes = 10, Order = 1 };
+
+        // Act
+        var serviceResponse = await _sut.CreateAsync(_courseId, _sectionId, request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task CreateAsync_ShouldReturnNotFound_WhenCourseDoesNotExist()
+    {
+        // Arrange
+        var request = new CreateLessonRequest { Title = "Hello World", DurationMinutes = 10, Order = 1 };
+        SetupCourseLookup(null);
+
+        // Act
+        var serviceResponse = await _sut.CreateAsync(_courseId, _sectionId, request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NotFound);
+        serviceResponse.Message.Should().Contain("Course");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnBadRequest_WhenValidationFails()
+    {
+        // Arrange
+        var request = new UpdateLessonRequest { Title = string.Empty, DurationMinutes = 10, Order = 1 };
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(_courseId, _sectionId, Guid.CreateVersion7(), request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnNotFound_WhenCourseDoesNotExist()
+    {
+        // Arrange
+        var request = new UpdateLessonRequest { Title = "Renamed", DurationMinutes = 15, Order = 2 };
+        SetupCourseLookup(null);
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(_courseId, _sectionId, Guid.CreateVersion7(), request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NotFound);
+        serviceResponse.Message.Should().Contain("Course");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnForbidden_WhenCallerIsNotOwner()
+    {
+        // Arrange
+        var request = new UpdateLessonRequest { Title = "Renamed", DurationMinutes = 15, Order = 2 };
+        SetupCourseLookup(new Course { Id = _courseId, InstructorId = Guid.CreateVersion7() });
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(_courseId, _sectionId, Guid.CreateVersion7(), request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnNotFound_WhenSectionIsMissing()
+    {
+        // Arrange
+        var request = new UpdateLessonRequest { Title = "Renamed", DurationMinutes = 15, Order = 2 };
+        SetupCourseLookup(new Course { Id = _courseId, InstructorId = _instructorId });
+        SetupSectionCount(0);
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(_courseId, _sectionId, Guid.CreateVersion7(), request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NotFound);
+        serviceResponse.Message.Should().Contain("Section");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnNotFound_WhenLessonDoesNotBelongToSection()
+    {
+        // Arrange
+        var request = new UpdateLessonRequest { Title = "Renamed", DurationMinutes = 15, Order = 2 };
+        SetupCourseLookup(new Course { Id = _courseId, InstructorId = _instructorId });
+        SetupSectionCount(1);
+        SetupLessonLookup(null);
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(_courseId, _sectionId, Guid.CreateVersion7(), request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NotFound);
+        serviceResponse.Message.Should().Contain("Lesson");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnSuccess_WhenCallerOwnsCourseAndLessonExists()
+    {
+        // Arrange
+        var request = new UpdateLessonRequest { Title = "Renamed", DurationMinutes = 15, Order = 2 };
+        var lessonToUpdate = new Lesson { Id = Guid.CreateVersion7(), SectionId = _sectionId, Title = "Original", DurationMinutes = 10, Order = 1 };
+        SetupCourseLookup(new Course { Id = _courseId, InstructorId = _instructorId });
+        SetupSectionCount(1);
+        SetupLessonLookup(lessonToUpdate);
+        _lessonRepository
+            .Setup(repository => repository.UpdateAsync(lessonToUpdate, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(lessonToUpdate);
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(_courseId, _sectionId, lessonToUpdate.Id, request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Success);
+        lessonToUpdate.Title.Should().Be("Renamed");
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ShouldReturnNotFound_WhenCourseDoesNotExist()
+    {
+        // Arrange
+        SetupCourseLookup(null);
+
+        // Act
+        var serviceResponse = await _sut.DeleteAsync(_courseId, _sectionId, Guid.CreateVersion7(), CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NotFound);
+        serviceResponse.Message.Should().Contain("Course");
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ShouldReturnForbidden_WhenCallerIsNotOwner()
+    {
+        // Arrange
+        SetupCourseLookup(new Course { Id = _courseId, InstructorId = Guid.CreateVersion7() });
+
+        // Act
+        var serviceResponse = await _sut.DeleteAsync(_courseId, _sectionId, Guid.CreateVersion7(), CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ShouldReturnNotFound_WhenSectionIsMissing()
+    {
+        // Arrange
+        SetupCourseLookup(new Course { Id = _courseId, InstructorId = _instructorId });
+        SetupSectionCount(0);
+
+        // Act
+        var serviceResponse = await _sut.DeleteAsync(_courseId, _sectionId, Guid.CreateVersion7(), CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NotFound);
+        serviceResponse.Message.Should().Contain("Section");
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ShouldReturnNotFound_WhenLessonDoesNotBelongToSection()
+    {
+        // Arrange
+        SetupCourseLookup(new Course { Id = _courseId, InstructorId = _instructorId });
+        SetupSectionCount(1);
+        SetupLessonLookup(null);
+
+        // Act
+        var serviceResponse = await _sut.DeleteAsync(_courseId, _sectionId, Guid.CreateVersion7(), CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NotFound);
+        serviceResponse.Message.Should().Contain("Lesson");
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ShouldReturnNoContent_WhenCallerOwnsCourseAndLessonExists()
+    {
+        // Arrange
+        var lessonToDelete = new Lesson { Id = Guid.CreateVersion7(), SectionId = _sectionId, Title = "Original", DurationMinutes = 10, Order = 1 };
+        SetupCourseLookup(new Course { Id = _courseId, InstructorId = _instructorId });
+        SetupSectionCount(1);
+        SetupLessonLookup(lessonToDelete);
+
+        // Act
+        var serviceResponse = await _sut.DeleteAsync(_courseId, _sectionId, lessonToDelete.Id, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NoContent);
+        _lessonRepository.Verify(repository => repository.DeleteAsync(lessonToDelete, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private void SetupCourseLookup(Course? course)
+    {
+        _courseRepository
+            .Setup(repository => repository.GetAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Course, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(course);
+    }
+
+    private void SetupSectionCount(int matchingSectionCount)
+    {
+        _sectionRepository
+            .Setup(repository => repository.CountAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Section, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(matchingSectionCount);
+    }
+
+    private void SetupLessonLookup(Lesson? lesson)
+    {
+        _lessonRepository
+            .Setup(repository => repository.GetAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Lesson, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(lesson);
+    }
 }

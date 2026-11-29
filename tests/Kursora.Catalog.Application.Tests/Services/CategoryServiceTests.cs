@@ -122,6 +122,80 @@ public class CategoryServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_ShouldReturnBadRequest_WhenNameProducesNoSlug()
+    {
+        // Arrange
+        var request = new CreateCategoryRequest { Name = "!!!" };
+        _createValidator
+            .Setup(validator => validator.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+        // Act
+        var serviceResponse = await _sut.CreateAsync(request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.BadRequest);
+        serviceResponse.Message.Should().Contain("slug");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnBadRequest_WhenValidationFails()
+    {
+        // Arrange
+        var request = new UpdateCategoryRequest { Name = string.Empty };
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(Guid.CreateVersion7(), request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnConflict_WhenSlugBelongsToAnotherCategory()
+    {
+        // Arrange
+        var request = new UpdateCategoryRequest { Name = "Design" };
+        var categoryToUpdate = new Category { Id = Guid.CreateVersion7(), Name = "Art", Slug = "art" };
+        _categoryRepository
+            .Setup(repository => repository.GetAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Category, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(categoryToUpdate);
+        _categoryRepository
+            .Setup(repository => repository.CountAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Category, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(categoryToUpdate.Id, request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Conflict);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnSuccess_WhenCategoryExistsAndSlugIsFree()
+    {
+        // Arrange
+        var request = new UpdateCategoryRequest { Name = "Design" };
+        var categoryToUpdate = new Category { Id = Guid.CreateVersion7(), Name = "Art", Slug = "art" };
+        _categoryRepository
+            .Setup(repository => repository.GetAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Category, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(categoryToUpdate);
+        _categoryRepository
+            .Setup(repository => repository.CountAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Category, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        _categoryRepository
+            .Setup(repository => repository.UpdateAsync(categoryToUpdate, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(categoryToUpdate);
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(categoryToUpdate.Id, request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Success);
+        categoryToUpdate.Slug.Should().Be("design");
+    }
+
+    [Fact]
     public async Task UpdateAsync_ShouldReturnNotFound_WhenCategoryDoesNotExist()
     {
         // Arrange

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <IsPackable>false</IsPackable>
@@ -31,18 +31,23 @@
     <ProjectReference Include="..\..\src\Services\Catalog\Kursora.Catalog.Domain\Kursora.Catalog.Domain.csproj" />
     <ProjectReference Include="..\..\src\Services\Catalog\Kursora.Catalog.Application\Kursora.Catalog.Application.csproj" />
     <ProjectReference Include="..\..\src\Services\Catalog\Kursora.Catalog.Infrastructure\Kursora.Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Catalog\Kursora.Catalog.Api\Kursora.Catalog.Api.csproj" />
     <ProjectReference Include="..\..\src\Services\Identity\Kursora.Identity.Domain\Kursora.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\src\Services\Identity\Kursora.Identity.Application\Kursora.Identity.Application.csproj" />
     <ProjectReference Include="..\..\src\Services\Identity\Kursora.Identity.Infrastructure\Kursora.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Identity\Kursora.Identity.Api\Kursora.Identity.Api.csproj" />
     <ProjectReference Include="..\..\src\Services\Ordering\Kursora.Ordering.Domain\Kursora.Ordering.Domain.csproj" />
     <ProjectReference Include="..\..\src\Services\Ordering\Kursora.Ordering.Application\Kursora.Ordering.Application.csproj" />
     <ProjectReference Include="..\..\src\Services\Ordering\Kursora.Ordering.Infrastructure\Kursora.Ordering.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Ordering\Kursora.Ordering.Api\Kursora.Ordering.Api.csproj" />
     <ProjectReference Include="..\..\src\Services\Notification\Kursora.Notification.Domain\Kursora.Notification.Domain.csproj" />
     <ProjectReference Include="..\..\src\Services\Notification\Kursora.Notification.Application\Kursora.Notification.Application.csproj" />
     <ProjectReference Include="..\..\src\Services\Notification\Kursora.Notification.Infrastructure\Kursora.Notification.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Notification\Kursora.Notification.Api\Kursora.Notification.Api.csproj" />
     <ProjectReference Include="..\..\src\Services\Review\Kursora.Review.Domain\Kursora.Review.Domain.csproj" />
     <ProjectReference Include="..\..\src\Services\Review\Kursora.Review.Application\Kursora.Review.Application.csproj" />
     <ProjectReference Include="..\..\src\Services\Review\Kursora.Review.Infrastructure\Kursora.Review.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Review\Kursora.Review.Api\Kursora.Review.Api.csproj" />
   </ItemGroup>
 
 </Project>

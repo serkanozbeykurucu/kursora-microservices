@@ -44,7 +44,10 @@
     <Project Path="tests/Kursora.Catalog.Application.Tests/Kursora.Catalog.Application.Tests.csproj" />
     <Project Path="tests/Kursora.Identity.Api.Tests/Kursora.Identity.Api.Tests.csproj" />
     <Project Path="tests/Kursora.Identity.Application.Tests/Kursora.Identity.Application.Tests.csproj" />
+    <Project Path="tests/Kursora.Notification.Api.Tests/Kursora.Notification.Api.Tests.csproj" />
+    <Project Path="tests/Kursora.Ordering.Api.Tests/Kursora.Ordering.Api.Tests.csproj" />
     <Project Path="tests/Kursora.Ordering.Application.Tests/Kursora.Ordering.Application.Tests.csproj" />
+    <Project Path="tests/Kursora.Review.Api.Tests/Kursora.Review.Api.Tests.csproj" />
     <Project Path="tests/Kursora.Notification.Application.Tests/Kursora.Notification.Application.Tests.csproj" />
     <Project Path="tests/Kursora.Review.Application.Tests/Kursora.Review.Application.Tests.csproj" />
   </Folder>

@@ -54,6 +54,30 @@ public class NotificationDispatchServiceTests
     }
 
     [Fact]
+    public async Task DispatchUserRegisteredAsync_ShouldPersistWelcomeNotification_WhenEmailSucceeds()
+    {
+        // Arrange
+        var message = new UserRegistered(Guid.CreateVersion7(), "a@kursora.dev", "Ada", "Student");
+        _notificationRepository
+            .Setup(repository => repository.GetBySourceEventIdAsync(message.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((NotificationEntity?)null);
+
+        // Act
+        var serviceResponse = await _sut.DispatchUserRegisteredAsync(message, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Success);
+        _notificationRepository.Verify(
+            repository => repository.AddAsync(
+                It.Is<NotificationEntity>(notification =>
+                    notification.Type == NotificationType.Welcome
+                    && notification.SourceEventId == message.Id
+                    && notification.UserId == message.UserId),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task DispatchUserRegisteredAsync_ShouldReturnServiceUnavailable_WhenEmailFails()
     {
         // Arrange

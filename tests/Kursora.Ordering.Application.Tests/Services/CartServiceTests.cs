@@ -259,6 +259,158 @@ public class CartServiceTests
         serviceResponse.ResponseCode.Should().Be(ResponseCode.Success);
     }
 
+    [Fact]
+    public async Task RemoveForUserAsync_ShouldDeleteCart_WhenCartExists()
+    {
+        // Arrange
+        var cart = CreateCartWithItems(2);
+        _cartRepository
+            .Setup(repository => repository.GetWithItemsAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(cart);
+
+        // Act
+        var serviceResponse = await _sut.RemoveForUserAsync(_userId, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Success);
+        _cartRepository.Verify(repository => repository.DeleteAsync(cart, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetAsync_ShouldReturnEmptyCart_WhenCartMissing()
+    {
+        // Arrange
+        _cartRepository
+            .Setup(repository => repository.GetWithItemsAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Cart?)null);
+
+        // Act
+        var serviceResponse = await _sut.GetAsync(CancellationToken.None);
+
+        // Assert
+        var cartResponse = serviceResponse.Should().BeOfType<Response<CartDto>>().Subject;
+        cartResponse.Data!.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetAsync_ShouldReturnItemsAndTotal_WhenCartHasItems()
+    {
+        // Arrange
+        var cart = CreateCartWithItems(2);
+        _cartRepository
+            .Setup(repository => repository.GetWithItemsAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(cart);
+
+        // Act
+        var serviceResponse = await _sut.GetAsync(CancellationToken.None);
+
+        // Assert
+        var cartResponse = serviceResponse.Should().BeOfType<Response<CartDto>>().Subject;
+        cartResponse.Data!.Items.Should().HaveCount(2);
+        cartResponse.Data.TotalAmount.Should().Be(20m);
+    }
+
+    [Fact]
+    public async Task RemoveItemAsync_ShouldReturnNotFound_WhenCartMissing()
+    {
+        // Arrange
+        _cartRepository
+            .Setup(repository => repository.GetWithItemsAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Cart?)null);
+
+        // Act
+        var serviceResponse = await _sut.RemoveItemAsync(Guid.CreateVersion7(), CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NotFound);
+    }
+
+    [Fact]
+    public async Task RemoveItemAsync_ShouldReturnNotFound_WhenItemNotInCart()
+    {
+        // Arrange
+        var cart = CreateCartWithItems(1);
+        _cartRepository
+            .Setup(repository => repository.GetWithItemsAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(cart);
+
+        // Act
+        var serviceResponse = await _sut.RemoveItemAsync(Guid.CreateVersion7(), CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NotFound);
+    }
+
+    [Fact]
+    public async Task RemoveItemAsync_ShouldReturnNoContent_WhenItemInCart()
+    {
+        // Arrange
+        var cart = CreateCartWithItems(2);
+        var courseIdToRemove = cart.Items[0].CourseId;
+        _cartRepository
+            .Setup(repository => repository.GetWithItemsAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(cart);
+
+        // Act
+        var serviceResponse = await _sut.RemoveItemAsync(courseIdToRemove, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NoContent);
+        cart.Items[0].IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ClearAsync_ShouldReturnNoContent_WhenCartMissing()
+    {
+        // Arrange
+        _cartRepository
+            .Setup(repository => repository.GetWithItemsAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Cart?)null);
+
+        // Act
+        var serviceResponse = await _sut.ClearAsync(CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NoContent);
+    }
+
+    [Fact]
+    public async Task ClearAsync_ShouldSoftDeleteAllItems_WhenCartHasItems()
+    {
+        // Arrange
+        var cart = CreateCartWithItems(3);
+        _cartRepository
+            .Setup(repository => repository.GetWithItemsAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(cart);
+
+        // Act
+        var serviceResponse = await _sut.ClearAsync(CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NoContent);
+        cart.Items.Should().OnlyContain(cartItem => cartItem.IsDeleted);
+    }
+
+    private Cart CreateCartWithItems(int itemCount)
+    {
+        var cartItems = Enumerable.Range(0, itemCount)
+            .Select(itemIndex => new CartItem
+            {
+                CourseId = Guid.CreateVersion7(),
+                Title = $"Item {itemIndex}",
+                Price = 10m,
+                InstructorId = Guid.CreateVersion7()
+            })
+            .ToList();
+
+        return new Cart
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = _userId,
+            Items = cartItems
+        };
+    }
+
     private void SetupLookup(List<CourseLookupDto> courses)
     {
         _catalogClient

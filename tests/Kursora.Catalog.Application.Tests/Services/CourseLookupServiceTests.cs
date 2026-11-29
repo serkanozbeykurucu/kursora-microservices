@@ -6,6 +6,9 @@ using Kursora.Catalog.Application.Dtos.CourseDtos;
 using Kursora.Catalog.Application.Interfaces.Repositories;
 using Kursora.Catalog.Application.Mappings;
 using Kursora.Catalog.Application.Services;
+using Kursora.Catalog.Application.Tests.Support;
+using Kursora.Catalog.Domain.Entities;
+using Kursora.Catalog.Domain.Enums;
 using Kursora.Core.Responses;
 using Moq;
 
@@ -45,6 +48,36 @@ public class CourseLookupServiceTests
 
         // Assert
         serviceResponse.ResponseCode.Should().Be(ResponseCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task LookupAsync_ShouldReturnSuccessWithMatchingCourses_WhenRequestIsValid()
+    {
+        // Arrange
+        var foundCourse = new Course
+        {
+            Id = Guid.CreateVersion7(),
+            Title = "Intro to C#",
+            Price = 99,
+            Status = CourseStatus.Published,
+            InstructorId = Guid.CreateVersion7()
+        };
+        var otherCourse = new Course { Id = Guid.CreateVersion7(), Title = "Other", Status = CourseStatus.Draft };
+        var request = new CourseLookupRequest { CourseIds = new List<Guid> { foundCourse.Id, foundCourse.Id } };
+        _lookupValidator
+            .Setup(validator => validator.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+        _courseRepository
+            .Setup(repository => repository.GetQueryable())
+            .Returns(new AsyncEnumerableQuery<Course>(new List<Course> { foundCourse, otherCourse }));
+
+        // Act
+        var serviceResponse = await _sut.LookupAsync(request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Success);
+        var lookupResponse = serviceResponse.Should().BeOfType<Response<List<CourseLookupDto>>>().Subject;
+        lookupResponse.Data.Should().ContainSingle().Which.Id.Should().Be(foundCourse.Id);
     }
 
     [Fact]

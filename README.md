@@ -79,6 +79,21 @@ dotnet build Kursora.slnx
 dotnet test Kursora.slnx
 ```
 
+## Postman / Newman
+
+Import [`postman/Kursora.postman_collection.json`](postman/Kursora.postman_collection.json) and
+[`postman/Kursora.local.postman_environment.json`](postman/Kursora.local.postman_environment.json)
+into Postman. The **Demo scenario** folder logs in as seed users, stores tokens and ids in the
+environment, then runs cart → checkout → review → notifications.
+
+With the full stack up (`docker compose -f deploy/docker-compose.yml up --build`):
+
+```bash
+npx --yes newman run postman/Kursora.postman_collection.json \
+  -e postman/Kursora.local.postman_environment.json \
+  --folder "Demo scenario"
+```
+
 ## Manual smoke check (purchase → review → rating)
 
 1. Login as `student1@kursora.dev` via `POST http://localhost:5000/identity/api/v1/auth/login`.

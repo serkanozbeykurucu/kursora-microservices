@@ -74,6 +74,32 @@ public class CourseStatisticsServiceTests
     }
 
     [Fact]
+    public async Task IncrementEnrollmentsAsync_ShouldReturnSuccessWithoutWriting_WhenOrderHasNoItems()
+    {
+        // Arrange
+        var message = new OrderCompleted(
+            Guid.CreateVersion7(),
+            "KRS-2026-000011",
+            Guid.CreateVersion7(),
+            "student@kursora.dev",
+            "Student",
+            new List<OrderCompletedItem>(),
+            0m);
+
+        // Act
+        var serviceResponse = await _sut.IncrementEnrollmentsAsync(message, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Success);
+        _courseRepository.Verify(
+            repository => repository.IncrementEnrollmentCountsAsync(It.IsAny<Dictionary<Guid, int>>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        _cacheService.Verify(
+            cache => cache.RemoveByTagAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task ApplyRatingAsync_ShouldPersistRatingAndInvalidateCache()
     {
         // Arrange

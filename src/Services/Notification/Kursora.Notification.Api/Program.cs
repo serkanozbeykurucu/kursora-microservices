@@ -14,7 +14,7 @@ builder.Services.AddKursoraOpenTelemetry(builder.Configuration);
 builder.Services.AddKursoraControllers();
 builder.Services.AddKursoraApiVersioning();
 builder.Services.AddKursoraSwagger();
-builder.Services.AddKursoraAuthentication(builder.Configuration);
+builder.Services.AddKursoraAuthentication(builder.Configuration, environment: builder.Environment);
 builder.Services.AddKursoraCors(builder.Configuration);
 builder.Services.AddKursoraHealthChecks();
 builder.Services.AddKursoraConsulRegistration(builder.Configuration);
