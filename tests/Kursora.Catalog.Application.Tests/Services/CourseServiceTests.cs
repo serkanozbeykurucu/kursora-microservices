@@ -304,6 +304,229 @@ public class CourseServiceTests
             Times.Once);
     }
 
+    [Fact]
+    public async Task CreateAsync_ShouldReturnBadRequest_WhenTitleProducesNoSlug()
+    {
+        // Arrange
+        var request = CreateValidRequest();
+        request.Title = "!!!";
+        _createValidator
+            .Setup(validator => validator.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+        _courseRepository
+            .Setup(repository => repository.CategoryExistsAsync(request.CategoryId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var serviceResponse = await _sut.CreateAsync(request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.BadRequest);
+        serviceResponse.Message.Should().Contain("slug");
+    }
+
+    [Fact]
+    public async Task CreateAsync_ShouldReturnConflict_WhenSlugAlreadyExists()
+    {
+        // Arrange
+        var request = CreateValidRequest();
+        _createValidator
+            .Setup(validator => validator.ValidateAsync(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+        _courseRepository
+            .Setup(repository => repository.CategoryExistsAsync(request.CategoryId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _courseRepository
+            .Setup(repository => repository.CountAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Course, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+
+        // Act
+        var serviceResponse = await _sut.CreateAsync(request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Conflict);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnBadRequest_WhenValidationFails()
+    {
+        // Arrange
+        var request = CreateValidUpdateRequest();
+        request.Title = string.Empty;
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(Guid.CreateVersion7(), request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnNotFound_WhenCourseDoesNotExist()
+    {
+        // Arrange
+        var request = CreateValidUpdateRequest();
+        SetupCourseLookup(null);
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(Guid.CreateVersion7(), request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NotFound);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnNotFound_WhenCategoryDoesNotExist()
+    {
+        // Arrange
+        var request = CreateValidUpdateRequest();
+        var courseToUpdate = CreateCourse(_instructorId, CourseStatus.Draft);
+        SetupCourseLookup(courseToUpdate);
+        _courseRepository
+            .Setup(repository => repository.CategoryExistsAsync(request.CategoryId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(courseToUpdate.Id, request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NotFound);
+        serviceResponse.Message.Should().Contain("Category");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnConflict_WhenDraftSlugAlreadyExists()
+    {
+        // Arrange
+        var request = CreateValidUpdateRequest();
+        var courseToUpdate = CreateCourse(_instructorId, CourseStatus.Draft);
+        SetupCourseLookup(courseToUpdate);
+        _courseRepository
+            .Setup(repository => repository.CategoryExistsAsync(request.CategoryId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _courseRepository
+            .Setup(repository => repository.CountAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Course, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(courseToUpdate.Id, request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Conflict);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldReturnSuccess_WhenDraftIsOwnedAndSlugIsFree()
+    {
+        // Arrange
+        var request = CreateValidUpdateRequest();
+        var courseToUpdate = CreateCourse(_instructorId, CourseStatus.Draft);
+        SetupCourseLookup(courseToUpdate);
+        _courseRepository
+            .Setup(repository => repository.CategoryExistsAsync(request.CategoryId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _courseRepository
+            .Setup(repository => repository.CountAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Course, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        _courseRepository
+            .Setup(repository => repository.UpdateAsync(courseToUpdate, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(courseToUpdate);
+
+        // Act
+        var serviceResponse = await _sut.UpdateAsync(courseToUpdate.Id, request, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Success);
+        courseToUpdate.Slug.Should().Be("updated-course");
+    }
+
+    [Fact]
+    public async Task ArchiveAsync_ShouldReturnNotFound_WhenCourseDoesNotExist()
+    {
+        // Arrange
+        SetupCourseLookup(null);
+
+        // Act
+        var serviceResponse = await _sut.ArchiveAsync(Guid.CreateVersion7(), CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NotFound);
+    }
+
+    [Fact]
+    public async Task ArchiveAsync_ShouldReturnForbidden_WhenCallerIsNotOwnerOrAdmin()
+    {
+        // Arrange
+        var foreignCourse = CreateCourse(Guid.CreateVersion7(), CourseStatus.Published);
+        SetupCourseLookup(foreignCourse);
+
+        // Act
+        var serviceResponse = await _sut.ArchiveAsync(foreignCourse.Id, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ShouldReturnNotFound_WhenCourseDoesNotExist()
+    {
+        // Arrange
+        SetupCourseLookup(null);
+
+        // Act
+        var serviceResponse = await _sut.DeleteAsync(Guid.CreateVersion7(), CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.NotFound);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ShouldReturnForbidden_WhenCallerIsNotOwnerOrAdmin()
+    {
+        // Arrange
+        var foreignCourse = CreateCourse(Guid.CreateVersion7(), CourseStatus.Draft);
+        SetupCourseLookup(foreignCourse);
+
+        // Act
+        var serviceResponse = await _sut.DeleteAsync(foreignCourse.Id, CancellationToken.None);
+
+        // Assert
+        serviceResponse.ResponseCode.Should().Be(ResponseCode.Forbidden);
+    }
+
+    private void SetupCourseLookup(Course? course)
+    {
+        _courseRepository
+            .Setup(repository => repository.GetAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Course, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(course);
+    }
+
+    private static Course CreateCourse(Guid instructorId, CourseStatus status)
+    {
+        return new Course
+        {
+            Id = Guid.CreateVersion7(),
+            InstructorId = instructorId,
+            Status = status,
+            Title = "Original",
+            Slug = "original",
+            CategoryId = Guid.CreateVersion7()
+        };
+    }
+
+    private static UpdateCourseRequest CreateValidUpdateRequest()
+    {
+        return new UpdateCourseRequest
+        {
+            Title = "Updated Course",
+            ShortDescription = "Short",
+            Description = "Long description",
+            Price = 49,
+            Level = CourseLevel.Beginner,
+            CategoryId = Guid.CreateVersion7()
+        };
+    }
+
     private static CreateCourseRequest CreateValidRequest()
     {
         return new()

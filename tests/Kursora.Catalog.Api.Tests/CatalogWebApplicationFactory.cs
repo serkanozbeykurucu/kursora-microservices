@@ -165,7 +165,13 @@ public class CatalogWebApplicationFactory : IAsyncLifetime
             {
                 services.RemoveAll(typeof(DbContextOptions<CatalogDbContext>));
                 services.RemoveAll(typeof(CatalogDbContext));
-                services.AddDbContext<CatalogDbContext>(options => options.UseNpgsql(_postgresConnectionString));
+                services.AddDbContext<CatalogDbContext>(options =>
+                {
+                    options.UseNpgsql(_postgresConnectionString, npgsql =>
+                    {
+                        npgsql.MigrationsAssembly(typeof(CatalogDbContext).Assembly.GetName().Name);
+                    });
+                });
             });
         }
     }
@@ -207,7 +213,13 @@ public class CatalogWebApplicationFactory : IAsyncLifetime
             {
                 services.RemoveAll(typeof(DbContextOptions<IdentityDbContext>));
                 services.RemoveAll(typeof(IdentityDbContext));
-                services.AddDbContext<IdentityDbContext>(options => options.UseNpgsql(_postgresConnectionString));
+                services.AddDbContext<IdentityDbContext>(options =>
+                {
+                    options.UseNpgsql(_postgresConnectionString, npgsql =>
+                    {
+                        npgsql.MigrationsAssembly(typeof(IdentityDbContext).Assembly.GetName().Name);
+                    });
+                });
             });
         }
     }

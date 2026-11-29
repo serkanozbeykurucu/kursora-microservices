@@ -1,11 +1,13 @@
 using Kursora.Api.Common.Authentication;
 using Kursora.Core.Constants;
 using Kursora.Core.Settings;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
@@ -13,7 +15,10 @@ namespace Kursora.Api.Common.Extensions;
 
 public static class AuthenticationServiceCollectionExtensions
 {
-    public static IServiceCollection AddKursoraAuthentication(this IServiceCollection services, IConfiguration configuration, bool registerBearerHandlers = true)
+    private const string TestingEnvironmentName = "Testing";
+    private const string TestOrBearerScheme = "TestOrBearer";
+
+    public static IServiceCollection AddKursoraAuthentication(this IServiceCollection services, IConfiguration configuration, bool registerBearerHandlers = true, IHostEnvironment? environment = null)
     {
         services.AddOptions<BearerTokenSettings>()
             .Bind(configuration.GetSection(BearerTokenSettings.SectionName))
@@ -42,12 +47,41 @@ public static class AuthenticationServiceCollectionExtensions
             dataProtectionBuilder.PersistKeysToStackExchangeRedis(redisConnection, DataProtectionConstants.RedisKey);
         }
 
-        if (registerBearerHandlers)
+        if (!registerBearerHandlers)
         {
-            services.AddAuthentication(IdentityConstants.BearerScheme).AddBearerToken(IdentityConstants.BearerScheme);
-            services.AddAuthorization();
+            return services;
+        }
+
+        var authenticationBuilder = services.AddAuthentication(IdentityConstants.BearerScheme);
+        authenticationBuilder.AddBearerToken(IdentityConstants.BearerScheme);
+        services.AddAuthorization();
+
+        var isTestingEnvironment = environment?.IsEnvironment(TestingEnvironmentName) == true;
+        if (isTestingEnvironment)
+        {
+            AddTestAuthenticationScheme(services, authenticationBuilder);
         }
 
         return services;
+    }
+
+    private static void AddTestAuthenticationScheme(IServiceCollection services, AuthenticationBuilder authenticationBuilder)
+    {
+        authenticationBuilder.AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>(TestAuthenticationHandler.SchemeName, null);
+        authenticationBuilder.AddPolicyScheme(TestOrBearerScheme, TestOrBearerScheme, options =>
+        {
+            options.ForwardDefaultSelector = httpContext =>
+            {
+                var authorizationHeader = httpContext.Request.Headers.Authorization.ToString();
+                var isTestHeader = authorizationHeader.StartsWith(TestAuthenticationHandler.HeaderPrefix, StringComparison.OrdinalIgnoreCase);
+
+                return isTestHeader ? TestAuthenticationHandler.SchemeName : IdentityConstants.BearerScheme;
+            };
+        });
+
+        services.Configure<AuthenticationOptions>(options =>
+        {
+            options.DefaultScheme = TestOrBearerScheme;
+        });
     }
 }
