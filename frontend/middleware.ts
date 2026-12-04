@@ -2,53 +2,22 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import {
   ACCESS_TOKEN_COOKIE,
-  ACCESS_TOKEN_REFRESH_WINDOW_SECONDS,
+  ACCESS_TOKEN_EXPIRES_AT_COOKIE,
   REFRESH_TOKEN_COOKIE,
 } from "@/lib/auth/constants";
 import {
   buildAuthCookieHeaders,
   buildClearAuthCookieHeaders,
   isProtectedPath,
+  resolveAccessTokenExpiresAt,
+  shouldRefreshAccessToken,
 } from "@/lib/auth/cookie-headers";
-
-type JwtPayload = {
-  exp?: number;
-};
 
 type IdentityTokenResponse = {
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
 };
-
-function decodeJwtPayload(token: string): JwtPayload | null {
-  const segments = token.split(".");
-  if (segments.length < 2) {
-    return null;
-  }
-
-  try {
-    const normalized = segments[1].replace(/-/g, "+").replace(/_/g, "/");
-    const padded = normalized.padEnd(
-      normalized.length + ((4 - (normalized.length % 4)) % 4),
-      "=",
-    );
-    const json = atob(padded);
-    return JSON.parse(json) as JwtPayload;
-  } catch {
-    return null;
-  }
-}
-
-function shouldRefreshAccessToken(token: string): boolean {
-  const payload = decodeJwtPayload(token);
-  if (!payload?.exp) {
-    return false;
-  }
-
-  const secondsRemaining = payload.exp - Math.floor(Date.now() / 1000);
-  return secondsRemaining < ACCESS_TOKEN_REFRESH_WINDOW_SECONDS;
-}
 
 function getGatewayBaseUrl(): string {
   return process.env.GATEWAY_URL ?? "http://localhost:5000";
@@ -90,24 +59,74 @@ function applySetCookies(
   }
 }
 
+function buildRequestCookieHeader(
+  request: NextRequest,
+  overrides: Record<string, string | null>,
+): string {
+  const cookieJar = new Map<string, string>();
+
+  for (const cookie of request.cookies.getAll()) {
+    cookieJar.set(cookie.name, cookie.value);
+  }
+
+  for (const [cookieName, cookieValue] of Object.entries(overrides)) {
+    if (cookieValue === null) {
+      cookieJar.delete(cookieName);
+    } else {
+      cookieJar.set(cookieName, cookieValue);
+    }
+  }
+
+  return Array.from(cookieJar.entries())
+    .map(([cookieName, cookieValue]) => `${cookieName}=${cookieValue}`)
+    .join("; ");
+}
+
+function createPassthroughResponse(
+  request: NextRequest,
+  cookieOverrides?: Record<string, string | null>,
+): NextResponse {
+  if (!cookieOverrides) {
+    return NextResponse.next();
+  }
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("cookie", buildRequestCookieHeader(request, cookieOverrides));
+
+  return NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+}
+
 export async function middleware(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
   const accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
+  const accessTokenExpiresAt = request.cookies.get(
+    ACCESS_TOKEN_EXPIRES_AT_COOKIE,
+  )?.value;
   const requiresAuth = isProtectedPath(pathname);
 
-  const nextResponse = NextResponse.next();
   let effectiveAccessToken = accessToken;
+  let response = createPassthroughResponse(request);
 
   const needsRefresh =
     Boolean(refreshToken) &&
-    (!accessToken || shouldRefreshAccessToken(accessToken));
+    shouldRefreshAccessToken(accessToken, accessTokenExpiresAt);
 
   if (needsRefresh && refreshToken) {
     const tokens = await refreshSession(refreshToken);
     if (tokens) {
+      const expiresAt = resolveAccessTokenExpiresAt(tokens.expiresIn);
+      response = createPassthroughResponse(request, {
+        [ACCESS_TOKEN_COOKIE]: tokens.accessToken,
+        [REFRESH_TOKEN_COOKIE]: tokens.refreshToken,
+        [ACCESS_TOKEN_EXPIRES_AT_COOKIE]: String(expiresAt),
+      });
       applySetCookies(
-        nextResponse,
+        response,
         buildAuthCookieHeaders(
           tokens.accessToken,
           tokens.refreshToken,
@@ -116,7 +135,12 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
       );
       effectiveAccessToken = tokens.accessToken;
     } else if (!accessToken) {
-      applySetCookies(nextResponse, buildClearAuthCookieHeaders());
+      response = createPassthroughResponse(request, {
+        [ACCESS_TOKEN_COOKIE]: null,
+        [REFRESH_TOKEN_COOKIE]: null,
+        [ACCESS_TOKEN_EXPIRES_AT_COOKIE]: null,
+      });
+      applySetCookies(response, buildClearAuthCookieHeaders());
       effectiveAccessToken = undefined;
     }
   }
@@ -135,7 +159,7 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     return redirectResponse;
   }
 
-  return nextResponse;
+  return response;
 }
 
 export const config = {

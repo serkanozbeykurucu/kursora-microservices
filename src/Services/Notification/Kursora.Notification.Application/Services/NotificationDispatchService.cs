@@ -1,5 +1,6 @@
 using Kursora.Core.Responses;
 using Kursora.EventBus.Messages.Events;
+using Kursora.Notification.Application.Email;
 using Kursora.Notification.Application.Interfaces.Infrastructure;
 using Kursora.Notification.Application.Interfaces.Repositories;
 using Kursora.Notification.Application.Interfaces.Services;
@@ -32,7 +33,7 @@ public class NotificationDispatchService : INotificationDispatchService
             "Welcome to Kursora",
             $"Hi {message.FullName}, welcome to Kursora. Start exploring courses today.",
             $"Welcome to Kursora, {message.FullName}!",
-            BuildWelcomeEmailBody(message.FullName),
+            NotificationEmailComposer.Welcome(message.FullName),
             cancellationToken);
     }
 
@@ -50,7 +51,7 @@ public class NotificationDispatchService : INotificationDispatchService
             title,
             body,
             title,
-            BuildOrderCompletedEmailBody(message),
+            NotificationEmailComposer.OrderCompleted(message),
             cancellationToken);
     }
 
@@ -67,7 +68,7 @@ public class NotificationDispatchService : INotificationDispatchService
             title,
             body,
             title,
-            BuildPaymentFailedEmailBody(message),
+            NotificationEmailComposer.PaymentFailed(message),
             cancellationToken);
     }
 
@@ -84,7 +85,7 @@ public class NotificationDispatchService : INotificationDispatchService
             title,
             body,
             title,
-            BuildCoursePublishedEmailBody(message),
+            NotificationEmailComposer.CoursePublished(message),
             cancellationToken);
     }
 
@@ -138,35 +139,5 @@ public class NotificationDispatchService : INotificationDispatchService
             userId);
 
         return new Response(ResponseCode.Success, "Notification dispatched.");
-    }
-
-    private static string BuildWelcomeEmailBody(string fullName)
-    {
-        return $"<p>Hi {fullName},</p><p>Welcome to Kursora. Start exploring courses today.</p>";
-    }
-
-    private static string BuildOrderCompletedEmailBody(OrderCompleted message)
-    {
-        var courseRows = string.Join(
-            string.Empty,
-            message.Items.Select(item => $"<li>{item.Title} — {item.Price:0.00} PLN</li>"));
-
-        return $"<p>Hi {message.UserFullName},</p>"
-            + $"<p>Your order <strong>{message.OrderNumber}</strong> is confirmed.</p>"
-            + $"<ul>{courseRows}</ul>"
-            + $"<p>Total: <strong>{message.TotalAmount:0.00} PLN</strong></p>";
-    }
-
-    private static string BuildPaymentFailedEmailBody(OrderPaymentFailed message)
-    {
-        return $"<p>Payment for order <strong>{message.OrderNumber}</strong> failed.</p>"
-            + $"<p>Reason: {message.Reason}</p>"
-            + "<p>Your cart was kept so you can try again.</p>";
-    }
-
-    private static string BuildCoursePublishedEmailBody(CoursePublished message)
-    {
-        return $"<p>Hi {message.InstructorName},</p>"
-            + $"<p>Your course <strong>{message.Title}</strong> is now live on Kursora.</p>";
     }
 }
