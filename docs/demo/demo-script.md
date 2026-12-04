@@ -343,7 +343,7 @@ The talk slides/report live in [`docs/report/report.md`](../report/report.md) (d
 `docs/report/diagrams/`, screenshots under `docs/report/images/`). Use **this script** for the live
 demo portion; use the report for architecture narrative and evidence.
 
-Related: [`failure-drills.md`](failure-drills.md) · decisions in [`docs/04-decisions.md`](../04-decisions.md).
+Related: [`failure-drills.md`](failure-drills.md).
 
 ---
 
