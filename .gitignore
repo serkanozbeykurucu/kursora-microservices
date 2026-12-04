@@ -53,5 +53,8 @@ out/
 *.temp
 nuget.config.local
 .cursor
-docs
 CLAUDE.MD
+
+docs/*
+!docs/report/
+!docs/demo/
