@@ -17,7 +17,11 @@ public class InstanceIdMiddleware
     {
         context.Response.OnStarting(() =>
         {
-            context.Response.Headers[HeaderName] = Environment.MachineName;
+            if (!context.Response.Headers.ContainsKey(HeaderName))
+            {
+                context.Response.Headers[HeaderName] = Environment.MachineName;
+            }
+
             return Task.CompletedTask;
         });
 
