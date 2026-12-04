@@ -19,7 +19,13 @@ public static class OpenTelemetryServiceCollectionExtensions
             .WithTracing(tracing =>
             {
                 tracing
-                    .AddAspNetCoreInstrumentation()
+                    .AddAspNetCoreInstrumentation(aspNetCore =>
+                    {
+                        aspNetCore.Filter = httpContext =>
+                        {
+                            return !httpContext.Request.Path.StartsWithSegments("/health");
+                        };
+                    })
                     .AddHttpClientInstrumentation()
                     .AddEntityFrameworkCoreInstrumentation()
                     .AddNpgsql()

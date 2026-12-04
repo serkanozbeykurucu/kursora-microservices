@@ -4,7 +4,6 @@ using Kursora.Core.Constants;
 using Kursora.Notification.Api.Extensions;
 using Kursora.Notification.Application.Extensions;
 using Kursora.Notification.Infrastructure.Extensions;
-using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -39,7 +38,7 @@ if (app.Environment.IsDevelopment())
 app.UseCors(PolicyConstants.CorsDefault);
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseSerilogRequestLogging();
+app.UseKursoraSerilogRequestLogging();
 app.MapControllers();
 app.MapKursoraHealthChecks();
 

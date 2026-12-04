@@ -8,7 +8,6 @@ using Kursora.Identity.Domain.Entities;
 using Kursora.Identity.Infrastructure.Extensions;
 using Kursora.Identity.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
-using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -58,7 +57,7 @@ if (app.Environment.IsDevelopment())
 app.UseCors(PolicyConstants.CorsDefault);
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseSerilogRequestLogging();
+app.UseKursoraSerilogRequestLogging();
 app.MapControllers();
 
 var authGroup = app.MapGroup("api/v1/auth");
