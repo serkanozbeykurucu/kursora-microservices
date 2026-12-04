@@ -337,94 +337,13 @@ npx --yes newman run postman/Kursora.postman_collection.json \
 
 ---
 
-## Slide outline
+## Presentation
 
-Target: ~10–12 slides + live demo. Keep architecture on one slide; do not paste the whole report.
+The talk slides/report live in [`docs/report/report.md`](../report/report.md) (diagrams under
+`docs/report/diagrams/`, screenshots under `docs/report/images/`). Use **this script** for the live
+demo portion; use the report for architecture narrative and evidence.
 
-### 1. Title
-
-- **Kursora** — online course marketplace as microservices
-- Course: *Microservices-based web application development*, Vizja University
-- Stack one-liner: .NET 11 · YARP · Consul · RabbitMQ · Next.js · docker-compose
-
-### 2. Problem
-
-- Udemy-like domain: courses, cart/checkout, reviews, notifications
-- Why not one monolith for this course? Boundaries map to required concepts (discovery, gateway,
-  sync + async communication, containers)
-- Constraints: local docker-compose only; deadline-driven scope (ADR-013)
-
-### 3. Goals & requirement coverage
-
-- Six required concepts covered (CRUD, persistence/cache, discovery, gateway, inter-service, containers)
-- Volunteer concepts called out: config, auth, resilience, tracing, events, load balancing, tests, …
-- E-commerce module mapping: Course↔Product, Ordering↔Order/Cart, Review↔Review/Rating, Identity↔User
-
-### 4. Architecture (system context)
-
-- Diagram from `docs/01-architecture.md` §2 (Browser → Next.js BFF → YARP → five services)
-- Sync only Ordering → Catalog (Polly); everything else via MassTransit / RabbitMQ
-- Infra strip: PostgreSQL (DB per service), Redis, Consul, Aspire, Mailpit
-
-### 5. Inside a service
-
-- Clean Architecture quartet: Domain / Application / Infrastructure / Api
-- Flow: Controller → Service → Repository → DbContext
-- Shared plumbing only: `Kursora.Core`, `EventBus.Messages`, `Api.Common`
-
-### 6. Purchase flow (bridge into live demo)
-
-- Sequence: checkout → Catalog lookup → payment → outbox transaction → `OrderCompleted` fan-out
-  (Review enrollment, Notification email, Catalog enrollment count)
-- One slide, then **switch to the browser** for steps 0–5 of this script
-
-### 7. Live demo (title card)
-
-- “End-to-end on stage” — registration → publish → buy → Mailpit → review → Aspire
-- Presenter follows **this document**; audience watches the UIs
-
-### 8. Resilience & ops demos
-
-- After the happy path: Consul `Payment:FailureRate` hot reload
-- Catalog stop → 503 / circuit breaker
-- `--scale catalog-service=2` + `X-Instance-Id`
-- Optional verbal mention (time permitting): outbox when RabbitMQ is down; queue depth when
-  Notification is down — details in `failure-drills.md`
-
-### 9. Design decisions (pick 4–5)
-
-- ADR-001 .NET vs Spring (concept mapping)
-- ADR-003/004 Consul + YARP
-- ADR-005 MassTransit 8 + outbox
-- ADR-006 ASP.NET Core Identity (no hand-rolled auth)
-- ADR-009 sync Catalog call + Polly
-- ADR-010 Review local enrollment projection
-- ADR-011 Aspire / OpenTelemetry
-
-### 10. Testing & evidence
-
-- Unit + Testcontainers integration + NetArchTest architecture tests
-- Postman / Newman **Demo scenario**
-- Screenshots: Consul, RabbitMQ, Aspire trace, Mailpit, UI
-
-### 11. Lessons learned
-
-- Database-per-service forces events or explicit internal APIs — no silent joins
-- Outbox removes “saved but not published” divergence
-- Sync dependency on Catalog is the real availability trade-off (503 is honest)
-- Pin licences early (AutoMapper 14, FluentAssertions 7, MassTransit 8)
-- Observability first: one checkout = one trace sells the architecture
-
-### 12. Limitations & next steps
-
-- Local compose only; cloud deferred
-- Eventual consistency on reviews / counts
-- Mock payment + Mailpit
-- Possible evolution: price replica in Ordering; production OTLP backend
-
-### 13. Q&A
-
-- Links: repo, `docs/report/report.md`, this demo script, `failure-drills.md`
+Related: [`failure-drills.md`](failure-drills.md) · decisions in [`docs/04-decisions.md`](../04-decisions.md).
 
 ---
 
