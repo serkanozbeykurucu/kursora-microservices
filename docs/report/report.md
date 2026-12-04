@@ -1,11 +1,11 @@
 # Kursora: an online course marketplace built with microservices
 
-| | |
-|---|---|
-| Author | Serkan Özbeykurucu |
-| Context | Project for the *Microservices-based web application development* course, Vizja University |
-| Source code | https://github.com/serkanozbeykurucu/kursora-microservices |
-| Stack | .NET 11, ASP.NET Core, YARP, Consul, RabbitMQ (MassTransit), PostgreSQL, Redis, OpenTelemetry, Next.js |
+|             |                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------ |
+| Author      | Serkan Özbey Kurucu                                                                                    |
+| Context     | Project for the *Microservices-based web application development* course, Vizja University             |
+| Source code | https://github.com/serkanozbeykurucu/kursora-microservices                                             |
+| Stack       | .NET 11, ASP.NET Core, YARP, Consul, RabbitMQ (MassTransit), PostgreSQL, Redis, OpenTelemetry, Next.js |
 
 ---
 
