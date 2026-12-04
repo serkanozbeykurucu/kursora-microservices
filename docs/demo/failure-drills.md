@@ -171,7 +171,7 @@ docker compose -f deploy/docker-compose.yml start notification-service
 
 ---
 
-## 6. Security pass checklist (rules/10)
+## 6. Security pass checklist
 
 | Check | How to verify | Expected |
 |---|---|---|
