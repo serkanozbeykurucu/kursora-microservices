@@ -59,7 +59,7 @@ export function getTokenSecondsRemaining(token: string): number | null {
 export function shouldRefreshAccessToken(token: string): boolean {
   const secondsRemaining = getTokenSecondsRemaining(token);
   if (secondsRemaining === null) {
-    return true;
+    return false;
   }
 
   return secondsRemaining < ACCESS_TOKEN_REFRESH_WINDOW_SECONDS;

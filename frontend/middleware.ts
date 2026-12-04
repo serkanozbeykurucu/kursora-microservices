@@ -43,7 +43,7 @@ function decodeJwtPayload(token: string): JwtPayload | null {
 function shouldRefreshAccessToken(token: string): boolean {
   const payload = decodeJwtPayload(token);
   if (!payload?.exp) {
-    return true;
+    return false;
   }
 
   const secondsRemaining = payload.exp - Math.floor(Date.now() / 1000);
@@ -115,7 +115,7 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
         ),
       );
       effectiveAccessToken = tokens.accessToken;
-    } else {
+    } else if (!accessToken) {
       applySetCookies(nextResponse, buildClearAuthCookieHeaders());
       effectiveAccessToken = undefined;
     }

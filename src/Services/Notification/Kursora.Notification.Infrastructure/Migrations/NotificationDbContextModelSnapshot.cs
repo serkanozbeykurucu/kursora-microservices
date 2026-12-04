@@ -16,7 +16,7 @@ partial class NotificationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129165648_AddOutboxBusName";
+    public override string LastMigrationId => "20261204084340_SyncModelAfterMassTransitDowngrade";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -209,6 +209,10 @@ partial class NotificationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("SequenceNumber");
 
+                b.HasIndex("EnqueueTime");
+
+                b.HasIndex("ExpirationTime");
+
                 b.HasIndex("OutboxId", "SequenceNumber")
                     .IsUnique();
 
@@ -223,10 +227,6 @@ partial class NotificationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("OutboxId")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
-
-                b.Property<string>("BusName")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
 
                 b.Property<DateTime>("Created")
                     .HasColumnType("timestamp with time zone");
@@ -247,7 +247,7 @@ partial class NotificationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("OutboxId");
 
-                b.HasIndex("BusName", "Created");
+                b.HasIndex("Created");
 
                 b.ToTable("OutboxState");
             });

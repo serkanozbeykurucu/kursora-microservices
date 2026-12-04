@@ -7,10 +7,10 @@
     <PackageVersion Include="AutoMapper" Version="[14.0.0]" />
     <PackageVersion Include="Consul" Version="1.8.0" />
     <PackageVersion Include="FluentAssertions" Version="[7.2.0]" />
-    <PackageVersion Include="MassTransit" Version="9.3.0" />
-    <PackageVersion Include="MassTransit.RabbitMQ" Version="9.3.0" />
-    <PackageVersion Include="MassTransit.EntityFrameworkCore" Version="9.3.0" />
-    <PackageVersion Include="MassTransit.TestFramework" Version="9.3.0" />
+    <PackageVersion Include="MassTransit" Version="8.5.12" />
+    <PackageVersion Include="MassTransit.RabbitMQ" Version="8.5.12" />
+    <PackageVersion Include="MassTransit.EntityFrameworkCore" Version="8.5.12" />
+    <PackageVersion Include="MassTransit.TestFramework" Version="8.5.12" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
     <!-- API / versioning / OpenAPI -->
     <PackageVersion Include="Asp.Versioning.Mvc" Version="10.2.1" />
