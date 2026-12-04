@@ -7,7 +7,6 @@ using Kursora.Core.Constants;
 using Kursora.Core.Responses;
 using Kursora.Gateway.Middleware;
 using Kursora.Gateway.Services;
-using Serilog;
 using Yarp.ReverseProxy.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -92,7 +91,7 @@ app.UseMiddleware<GatewayResponseEnvelopeMiddleware>();
 
 app.UseCors(PolicyConstants.CorsDefault);
 app.UseRateLimiter();
-app.UseSerilogRequestLogging();
+app.UseKursoraSerilogRequestLogging();
 
 app.MapKursoraHealthChecks();
 app.MapReverseProxy();
