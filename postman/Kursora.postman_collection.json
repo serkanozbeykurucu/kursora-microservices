@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Kursora",
-    "description": "Kursora microservices API via YARP gateway. Run the Demo scenario folder against a live docker-compose stack.",
+    "description": "Kursora microservices API via the YARP gateway. Start the docker-compose stack and select the Kursora Local environment. Run the service folders in order (each folder uses ids saved by the previous one), or run only the Demo scenario folder for the purchase flow. The auth endpoints allow 10 calls per minute, so wait a minute between full runs.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -16,7 +16,19 @@
       "item": [
         {
           "name": "Register student",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "var body = pm.response.json();",
+                  "pm.environment.set(\"newUserId\", body.data.id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -28,18 +40,19 @@
             "url": "{{baseUrl}}/identity/api/v1/auth/registration",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"demo.student@kursora.dev\",\n  \"password\": \"Passw0rd!\",\n  \"fullName\": \"Demo Student\",\n  \"role\": \"Student\"\n}",
+              "raw": "{\n  \"email\": \"postman.{{$timestamp}}@kursora.dev\",\n  \"password\": \"Passw0rd!\",\n  \"fullName\": \"Postman Student\",\n  \"role\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "Creates a throwaway account. The admin requests below read, update and delete it. Role is a number: 1 = Student, 2 = Instructor."
           },
           "response": []
         },
         {
-          "name": "Login",
+          "name": "Login (student)",
           "event": [
             {
               "listen": "test",
@@ -48,8 +61,9 @@
                 "exec": [
                   "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
                   "var body = pm.response.json();",
-                  "if (body.accessToken) { pm.environment.set(\"accessToken\", body.accessToken); pm.environment.set(\"studentAccessToken\", body.accessToken); }",
-                  "if (body.refreshToken) { pm.environment.set(\"refreshToken\", body.refreshToken); }"
+                  "pm.environment.set(\"studentAccessToken\", body.accessToken);",
+                  "pm.environment.set(\"accessToken\", body.accessToken);",
+                  "pm.environment.set(\"refreshToken\", body.refreshToken);"
                 ]
               }
             }
@@ -76,8 +90,94 @@
           "response": []
         },
         {
+          "name": "Login (instructor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "var body = pm.response.json();",
+                  "pm.environment.set(\"instructorAccessToken\", body.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/identity/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{instructorEmail}}\",\n  \"password\": \"{{instructorPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "var body = pm.response.json();",
+                  "pm.environment.set(\"adminAccessToken\", body.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/identity/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Refresh token",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "var body = pm.response.json();",
+                  "pm.environment.set(\"accessToken\", body.accessToken);",
+                  "pm.environment.set(\"studentAccessToken\", body.accessToken);",
+                  "pm.environment.set(\"refreshToken\", body.refreshToken);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -101,7 +201,17 @@
         },
         {
           "name": "Get me",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -120,12 +230,47 @@
           "response": []
         },
         {
-          "name": "Logout",
-          "event": [],
+          "name": "Get me without token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/identity/api/v1/auth/logout",
+            "url": "{{baseUrl}}/identity/api/v1/users/me"
+          },
+          "response": []
+        },
+        {
+          "name": "Update my profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/identity/api/v1/users/me",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -135,13 +280,32 @@
                   "type": "string"
                 }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Student One\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []
         },
         {
           "name": "Admin list users",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -158,6 +322,171 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Student cannot list users (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/identity/api/v1/users?pageNumber=1&pageSize=20",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin get user by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/identity/api/v1/users/{{newUserId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin update user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Role changed\", function () { pm.expect(pm.response.json().data.role).to.eql(\"Instructor\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/identity/api/v1/users/{{newUserId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Postman Instructor\",\n  \"role\": \"Instructor\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin delete user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/identity/api/v1/users/{{newUserId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/identity/api/v1/auth/logout",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -166,11 +495,143 @@
       "item": [
         {
           "name": "List categories",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "var body = pm.response.json();",
+                  "pm.environment.set(\"categoryId\", body.data.items[0].id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/catalog/api/v1/categories"
+          },
+          "response": []
+        },
+        {
+          "name": "Create category (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "var body = pm.response.json();",
+                  "pm.environment.set(\"newCategoryId\", body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/catalog/api/v1/categories",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Category {{$timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update category (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/catalog/api/v1/categories/{{newCategoryId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Category {{$timestamp}} updated\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete category (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/catalog/api/v1/categories/{{newCategoryId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
           },
           "response": []
         },
@@ -182,10 +643,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
-                  "var body = pm.response.json();",
-                  "var items = body.data && body.data.items;",
-                  "if (items && items.length) { pm.environment.set(\"courseId\", items[0].id); }"
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
                 ]
               }
             }
@@ -198,36 +656,6 @@
           "response": []
         },
         {
-          "name": "Get course by id",
-          "event": [],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/catalog/api/v1/courses/{{courseId}}"
-          },
-          "response": []
-        },
-        {
-          "name": "My courses (instructor)",
-          "event": [],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/catalog/api/v1/courses/mine",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{instructorAccessToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
           "name": "Create course",
           "event": [
             {
@@ -235,8 +663,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
                   "var body = pm.response.json();",
-                  "if (body.data && body.data.id) { pm.environment.set(\"courseId\", body.data.id); }"
+                  "pm.environment.set(\"courseId\", body.data.id);"
                 ]
               }
             }
@@ -262,7 +691,114 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Postman Demo Course\",\n  \"shortDescription\": \"Demo short description\",\n  \"description\": \"Demo description long enough for validation\",\n  \"price\": 29.99,\n  \"level\": 1,\n  \"categoryId\": \"{{categoryId}}\",\n  \"slug\": \"postman-demo-course\"\n}",
+              "raw": "{\n  \"title\": \"Postman Demo Course {{$timestamp}}\",\n  \"shortDescription\": \"Demo short description\",\n  \"description\": \"Demo description created from Postman\",\n  \"price\": 29.99,\n  \"level\": 1,\n  \"categoryId\": \"{{categoryId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates a draft. It is published below and then used by the Ordering, Review and Clean-up folders."
+          },
+          "response": []
+        },
+        {
+          "name": "Get course by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/catalog/api/v1/courses/{{courseId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "The course is still a draft, so only its instructor or an admin can see it."
+          },
+          "response": []
+        },
+        {
+          "name": "My courses (instructor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/catalog/api/v1/courses/mine",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Price changed\", function () { pm.expect(pm.response.json().data.price).to.eql(39.99); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/catalog/api/v1/courses/{{courseId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Demo Course {{$timestamp}} updated\",\n  \"shortDescription\": \"Demo short description\",\n  \"description\": \"Demo description created from Postman\",\n  \"price\": 39.99,\n  \"level\": 1,\n  \"categoryId\": \"{{categoryId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -280,8 +816,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
                   "var body = pm.response.json();",
-                  "if (body.data && body.data.id) { pm.environment.set(\"sectionId\", body.data.id); }"
+                  "pm.environment.set(\"sectionId\", body.data.id);"
                 ]
               }
             }
@@ -318,6 +855,50 @@
           "response": []
         },
         {
+          "name": "Update section",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/catalog/api/v1/courses/{{courseId}}/sections/{{sectionId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Introduction\",\n  \"order\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Add lesson",
           "event": [
             {
@@ -325,8 +906,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
                   "var body = pm.response.json();",
-                  "if (body.data && body.data.id) { pm.environment.set(\"lessonId\", body.data.id); }"
+                  "pm.environment.set(\"lessonId\", body.data.id);"
                 ]
               }
             }
@@ -363,8 +945,62 @@
           "response": []
         },
         {
+          "name": "Update lesson",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/catalog/api/v1/courses/{{courseId}}/sections/{{sectionId}}/lessons/{{lessonId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Welcome to the course\",\n  \"durationMinutes\": 8,\n  \"order\": 1,\n  \"isPreview\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Publish course",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
@@ -381,6 +1017,83 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Create draft course to delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "var body = pm.response.json();",
+                  "pm.environment.set(\"draftCourseId\", body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/catalog/api/v1/courses",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Draft {{$timestamp}}\",\n  \"shortDescription\": \"Demo short description\",\n  \"description\": \"Demo description created from Postman\",\n  \"price\": 29.99,\n  \"level\": 1,\n  \"categoryId\": \"{{categoryId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/catalog/api/v1/courses/{{draftCourseId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Only draft courses can be deleted. Published courses are archived instead."
+          },
+          "response": []
         }
       ]
     },
@@ -388,8 +1101,92 @@
       "name": "Ordering",
       "item": [
         {
+          "name": "Clear cart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/ordering/api/v1/cart",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add to cart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ordering/api/v1/cart/items",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseId\": \"{{courseId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Get cart",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -408,8 +1205,48 @@
           "response": []
         },
         {
-          "name": "Add to cart",
-          "event": [],
+          "name": "Remove cart item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/ordering/api/v1/cart/items/{{courseId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add to cart again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -449,9 +1286,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Checkout response\", function () { pm.expect([200, 201, 422]).to.include(pm.response.code); });",
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
                   "var body = pm.response.json();",
-                  "if (body.data && body.data.id) { pm.environment.set(\"orderId\", body.data.id); }"
+                  "pm.environment.set(\"orderId\", body.data.id);"
                 ]
               }
             }
@@ -465,7 +1302,7 @@
               },
               {
                 "key": "Idempotency-Key",
-                "value": "{{idempotencyKey}}"
+                "value": "{{$guid}}"
               }
             ],
             "url": "{{baseUrl}}/ordering/api/v1/checkout",
@@ -487,13 +1324,24 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "A card number that ends in 0000 makes the mock payment fail (422)."
           },
           "response": []
         },
         {
           "name": "List my orders",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -513,7 +1361,17 @@
         },
         {
           "name": "Get order",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -533,7 +1391,17 @@
         },
         {
           "name": "My enrollments",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -553,51 +1421,21 @@
         },
         {
           "name": "Check enrollment",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/ordering/api/v1/enrollments/check?courseId={{courseId}}",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{studentAccessToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Remove cart item",
-          "event": [],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/ordering/api/v1/cart/items/{{courseId}}",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{studentAccessToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Clear cart",
-          "event": [],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/ordering/api/v1/cart",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -617,55 +1455,26 @@
       "name": "Review",
       "item": [
         {
-          "name": "List reviews",
-          "event": [],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/reviews/api/v1/reviews?courseId={{courseId}}&pageNumber=1&pageSize=10"
-          },
-          "response": []
-        },
-        {
-          "name": "Rating summary",
-          "event": [],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/reviews/api/v1/reviews/summary?courseId={{courseId}}"
-          },
-          "response": []
-        },
-        {
-          "name": "My review",
-          "event": [],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/reviews/api/v1/reviews/mine?courseId={{courseId}}",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{studentAccessToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
           "name": "Create review",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The enrollment reaches the Review service through RabbitMQ, so give it a moment.",
+                  "setTimeout(function () {}, 3000);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
                   "var body = pm.response.json();",
-                  "if (body.data && body.data.id) { pm.environment.set(\"reviewId\", body.data.id); }"
+                  "pm.environment.set(\"reviewId\", body.data.id);"
                 ]
               }
             }
@@ -702,8 +1511,88 @@
           "response": []
         },
         {
+          "name": "List reviews",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reviews/api/v1/reviews?courseId={{courseId}}&pageNumber=1&pageSize=10"
+          },
+          "response": []
+        },
+        {
+          "name": "Rating summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reviews/api/v1/reviews/summary?courseId={{courseId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "My review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reviews/api/v1/reviews/mine?courseId={{courseId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Update review",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "header": [
@@ -737,7 +1626,17 @@
         },
         {
           "name": "Delete review",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
             "header": [],
@@ -768,9 +1667,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
                   "var body = pm.response.json();",
-                  "var items = body.data && body.data.items;",
-                  "if (items && items.length) { pm.environment.set(\"notificationId\", items[0].id); }"
+                  "pm.environment.set(\"notificationId\", body.data.items[0].id);"
                 ]
               }
             }
@@ -794,7 +1693,17 @@
         },
         {
           "name": "Unread count",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -814,7 +1723,17 @@
         },
         {
           "name": "Mark as read",
-          "event": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
@@ -825,6 +1744,103 @@
                 {
                   "key": "token",
                   "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Clean-up",
+      "description": "Removes what the Catalog folder created.",
+      "item": [
+        {
+          "name": "Archive course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/catalog/api/v1/courses/{{courseId}}/archive",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Only published courses can be archived."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete lesson",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/catalog/api/v1/courses/{{courseId}}/sections/{{sectionId}}/lessons/{{lessonId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete section",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/catalog/api/v1/courses/{{courseId}}/sections/{{sectionId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{instructorAccessToken}}",
                   "type": "string"
                 }
               ]
@@ -979,10 +1995,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Courses ok\", function () { pm.response.to.have.status(200); });",
-                  "var body = pm.response.json();",
-                  "var items = body.data && body.data.items;",
-                  "pm.expect(items && items.length).to.be.above(0);",
-                  "pm.environment.set(\"courseId\", items[0].id);"
+                  "var items = pm.response.json().data.items;",
+                  "pm.expect(items.length).to.be.above(0);",
+                  "// Pick a course the student does not own yet, so that the scenario can run more than once.",
+                  "pm.sendRequest({ url: pm.environment.get(\"baseUrl\") + \"/ordering/api/v1/enrollments/mine?pageNumber=1&pageSize=100\", header: { Authorization: \"Bearer \" + pm.environment.get(\"studentAccessToken\") } }, function (error, response) {",
+                  "    var owned = response.json().data.items.map(function (enrollment) { return enrollment.courseId; });",
+                  "    var course = items.find(function (item) { return owned.indexOf(item.id) === -1; });",
+                  "    pm.test(\"There is a course left to buy (reset the volumes if not)\", function () { pm.expect(course).to.not.equal(undefined); });",
+                  "    if (course) { pm.environment.set(\"courseId\", course.id); }",
+                  "});"
                 ]
               }
             }
@@ -990,7 +2011,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/catalog/api/v1/courses?pageNumber=1&pageSize=10"
+            "url": "{{baseUrl}}/catalog/api/v1/courses?pageNumber=1&pageSize=50"
           },
           "response": []
         },
@@ -1042,14 +2063,23 @@
           "name": "7. Checkout",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A new key for every purchase. Sending the same key twice returns the first order again.",
+                  "pm.environment.set(\"idempotencyKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Checkout\", function () { pm.expect([200, 201]).to.include(pm.response.code); });",
                   "var body = pm.response.json();",
-                  "if (body.data && body.data.id) { pm.environment.set(\"orderId\", body.data.id); }",
-                  "pm.environment.set(\"idempotencyKey\", Date.now() + \"-\" + Math.floor(Math.random() * 1e9));"
+                  "if (body.data && body.data.id) { pm.environment.set(\"orderId\", body.data.id); }"
                 ]
               }
             }
@@ -1122,6 +2152,16 @@
         {
           "name": "9. Create review",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The enrollment reaches the Review service through RabbitMQ, so give it a moment.",
+                  "setTimeout(function () {}, 3000);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
