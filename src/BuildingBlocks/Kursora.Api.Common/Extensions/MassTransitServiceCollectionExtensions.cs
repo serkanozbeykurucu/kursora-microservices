@@ -49,8 +49,10 @@ public static class MassTransitServiceCollectionExtensions
                         host.Password(rabbitMqSettings.Password);
                     });
 
-                    rabbit.UseMessageRetry(retry => retry.Immediate(3));
-                    rabbit.UseDelayedRedelivery(retry => retry.Intervals(
+                    rabbit.UseMessageRetry(retry => retry.Intervals(
+                        TimeSpan.Zero,
+                        TimeSpan.Zero,
+                        TimeSpan.Zero,
                         TimeSpan.FromSeconds(5),
                         TimeSpan.FromSeconds(30),
                         TimeSpan.FromMinutes(2)));
